@@ -3,7 +3,14 @@
   if (window._hemmaCards) return;
   window._hemmaCards = true;
 
-  const T = (k, en, v) => (window._hemmaT ? window._hemmaT(k, en, v) : String(en).replace(/\{(\w+)\}/g, (m, p) => (v && p in v ? v[p] : m)));
+  const PT_EARLY = { 'saver.scheduled_item': '1 agenda', 'saver.scheduled_items': '{n} agendas' };
+  const fillT = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, p) => (v && p in v ? v[p] : m));
+  const T = (k, en, v) => {
+    if (window._hemmaT) return window._hemmaT(k, en, v);
+    const root = document.querySelector('home-assistant'), h = root && root.hass;
+    const lang = String((h && (h.language || (h.locale && h.locale.language))) || navigator.language || '').toLowerCase();
+    return fillT(lang.indexOf('pt') === 0 && PT_EARLY[k] ? PT_EARLY[k] : en, v);
+  };
   // Material Design Icons come from Home Assistant's own /static/mdi files, cropped to their 20px drawing area.
   const mdi = window.hemmaMdi = window.hemmaMdi || { paths: {}, files: {}, meta: null };
   mdi.load = mdi.load || function (n) {
@@ -4695,7 +4702,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
   };
   if (!customElements.get('hemma-recent-panel')) customElements.define('hemma-recent-panel', HemmaRecentPanel);
   // Recently Added as a screensaver: full screen, moving on by itself, the time in the corner. Tapping a poster opens its details as in the popup; any other tap goes back to the dashboard.
-  const SAVER = { layer: null, last: Date.now() };
+  const SAVER = { layer: null, last: Date.now(), pageLock: false, i18n: null };
   try { window.CSS.registerProperty({ name: '--agk', syntax: '<number>', inherits: true, initialValue: '0' }); } catch (_) {}
   // Kept on the device too, so a reloaded dashboard paints the artwork's color at once instead of the default first.
   const keptMap = (key, max) => {
@@ -4745,17 +4752,35 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .dark { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity 3s ease; }
     .dark.on { opacity: 1; pointer-events: auto; }
   `;
+  // The kiosk's Chromium honors scrollbar-width only in Firefox. Keep the
+  // page itself locked while a saver is mounted, and hide both scrollbar
+  // implementations so an iframe cannot paint a second bar at the right edge.
+  const saverPageLock = (on) => {
+    const html = document.documentElement, body = document.body;
+    if (!html) return;
+    let css = document.getElementById('hemma-saver-scroll-lock');
+    if (!css) {
+      css = document.createElement('style');
+      css.id = 'hemma-saver-scroll-lock';
+      css.textContent = 'html.hemma-saver-lock, body.hemma-saver-lock { overflow: hidden !important; scrollbar-width: none !important; } html.hemma-saver-lock::-webkit-scrollbar, body.hemma-saver-lock::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }';
+      (document.head || html).appendChild(css);
+    }
+    html.classList.toggle('hemma-saver-lock', !!on);
+    if (body) body.classList.toggle('hemma-saver-lock', !!on);
+    SAVER.pageLock = !!on;
+  };
   // Shared by every screensaver style: mounting, the tap that wakes the dashboard, Escape, dimming after a while, and fading in.
   const saverMount = (layer, sr, o, own) => {
     camHost().appendChild(layer);
     SAVER.layer = layer;
+    saverPageLock(true);
     layer.addEventListener('click', (e) => { if (e.composedPath().some((n) => n.classList && own(n))) return; window.hemmaSaver.stop(); });
     SAVER.key = (e) => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); window.hemmaSaver.stop(); } };
     document.addEventListener('keydown', SAVER.key, true);
     if (o.dark > 0) SAVER.darkT = setTimeout(() => { const d = sr.querySelector('.dark'); if (d) d.classList.add('on'); }, o.dark * 60000);
     if (!o.instant && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' });
   };
-  const SAVER_KEYS = ['layer', 'opts', 'npv', 'clock', 'mini', 'pill', 'shift', 'wx', 'fc', 'cal', 'ph', 'adv', 'tint', 'darkT', 'unfit', 'key'];
+  const SAVER_KEYS = ['layer', 'opts', 'npv', 'clock', 'mini', 'pill', 'shift', 'wx', 'fc', 'cal', 'ph', 'adv', 'tint', 'darkT', 'unfit', 'key', 'i18n'];
   const saverTake = () => { const st = {}; SAVER_KEYS.forEach((k) => { st[k] = SAVER[k]; SAVER[k] = null; }); return st; };
   const saverPut = (st) => { SAVER_KEYS.forEach((k) => { SAVER[k] = st[k]; }); };
   const saverEnd = (st) => {
@@ -4763,6 +4788,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     clearTimeout(st.darkT);
     if (st.unfit) st.unfit();
     if (st.key) document.removeEventListener('keydown', st.key, true);
+    if (st.i18n) window.removeEventListener('hemma-i18n-ready', st.i18n);
   };
   const saverKeep = () => { if (SAVER.opts && !SAVER.opts.preview) try { localStorage.setItem('hemma_saver_on', JSON.stringify(Object.assign({}, SAVER.opts, { instant: true, at: location.pathname.split('/')[1] || '' }))); } catch (_) {} };
   const SAVER_ORDER = ['clock', 'face', 'np', 'recent', 'photos', 'aerial', 'week', 'calendar', 'cameras'];
@@ -5600,6 +5626,17 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       e.stopPropagation();
       saverNotes(sr, row);
     };
+    // If the Lovelace resource order lets the card run before the i18n
+    // resource, repaint the status row and calendar as soon as the selected
+    // Home Assistant language becomes available. This prevents the English
+    // fallback from surviving for the lifetime of the saver.
+    const i18nReady = () => {
+      if (SAVER.layer !== layer) return;
+      calendar();
+      media();
+    };
+    window.addEventListener('hemma-i18n-ready', i18nReady);
+    SAVER.i18n = i18nReady;
     media();
     SAVER.mini = setInterval(media, 2000);
     const wid = saverViewVar('weather_entity') || Object.keys(h.states).find((k) => k.indexOf('weather.') === 0);
@@ -7025,6 +7062,8 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       try { localStorage.removeItem('hemma_saver_on'); } catch (_) {}
       clearInterval(SAVER.clock); clearInterval(SAVER.mini); clearInterval(SAVER.pill); clearInterval(SAVER.shift); clearInterval(SAVER.wx); clearInterval(SAVER.fc); clearInterval(SAVER.cal); clearInterval(SAVER.adv); clearTimeout(SAVER.darkT);
       if (SAVER.unfit) { SAVER.unfit(); SAVER.unfit = null; }
+      if (SAVER.i18n) { window.removeEventListener('hemma-i18n-ready', SAVER.i18n); SAVER.i18n = null; }
+      saverPageLock(false);
       if (quick) { layer.remove(); document.removeEventListener('keydown', SAVER.key, true); return; }
       document.removeEventListener('keydown', SAVER.key, true);
       const done = () => layer.remove();
@@ -7038,6 +7077,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       SAVER.layer = null; SAVER.npv = null;
       clearInterval(SAVER.clock); clearInterval(SAVER.mini); clearInterval(SAVER.pill); clearInterval(SAVER.shift); clearInterval(SAVER.wx); clearInterval(SAVER.fc); clearInterval(SAVER.cal); clearInterval(SAVER.adv); clearTimeout(SAVER.darkT);
       if (SAVER.unfit) { SAVER.unfit(); SAVER.unfit = null; }
+      if (SAVER.i18n) { window.removeEventListener('hemma-i18n-ready', SAVER.i18n); SAVER.i18n = null; }
       document.removeEventListener('keydown', SAVER.key, true);
       this.start(Object.assign({}, SAVER.opts || {}, { instant: true }));
       const nu = SAVER.layer;
@@ -7678,7 +7718,8 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       this.shadowRoot.innerHTML = `<style>
         :host { position: fixed; inset: 0; z-index: 1000; display: block; color: #fff; font-family: var(--hemma-font, -apple-system, system-ui, sans-serif); -webkit-user-select: none; user-select: none; }
         ${PV_CSS}
-        .pg { position: absolute; inset: 0; background: #000; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top, 0px) + 74px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px); box-sizing: border-box; }
+        .pg { position: absolute; inset: 0; background: #000; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: calc(env(safe-area-inset-top, 0px) + 74px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px); box-sizing: border-box; }
+        .pg::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .back { position: fixed; left: 16px; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; z-index: 2; ${CAM_GLASS} }
         .back svg { width: 11px; height: 18px; transform: translateX(-1px); }
         .tt { position: fixed; left: 70px; right: 70px; top: calc(env(safe-area-inset-top, 0px) + 25px); text-align: center; font-size: 17px; font-weight: 600; z-index: 2; }
@@ -7752,8 +7793,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
 
   // Its own class, never the popup's inline overflow: saving and restoring that value outlived the popup and left the page locked.
   const lockScroll = (on) => {
-    if (!document.getElementById('hemma-cam-lock')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'hemma-cam-lock', textContent: 'html.hemma-cam-lock{overflow:hidden !important;}' }));
+    if (!document.getElementById('hemma-cam-lock')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'hemma-cam-lock', textContent: 'html.hemma-cam-lock, body.hemma-cam-lock { overflow:hidden !important; scrollbar-width:none !important; } html.hemma-cam-lock::-webkit-scrollbar, body.hemma-cam-lock::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important; }' }));
     document.documentElement.classList.toggle('hemma-cam-lock', !!on);
+    if (document.body) document.body.classList.toggle('hemma-cam-lock', !!on);
   };
 
   // Camera view: a timeline sidebar that folds away, the live picture centered, and a tap that takes it full screen.

@@ -3102,7 +3102,8 @@ const STATUS_SHEET_CSS = `
   .ssh-bar .b svg { width:11px; height:18px; display:block; }
   .ssh-panes { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); }
   .ssh.two .ssh-panes { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-  .ssh-pane { min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch; padding:6px 20px 36px; display:flex; flex-direction:column; gap:22px; font-size:14px; }
+  .ssh-pane { min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; touch-action:pan-y; -webkit-overflow-scrolling:touch; padding:6px 20px 36px; display:flex; flex-direction:column; gap:22px; font-size:14px; }
+  .ssh-pane::-webkit-scrollbar { display:none; width:0; height:0; }
   .ssh-pane.side { border-left:0.5px solid var(--hair); }
   .ssh-pane.in { animation:ssh-in .32s var(--ease) both; }
   .ssh-pane.back { animation:ssh-back .32s var(--ease) both; }
@@ -3168,8 +3169,9 @@ const STATUS_SHEET_CSS = `
   .ssh-search { display:flex; align-items:center; gap:8px; height:34px; padding:0 10px; border-radius:10px; background:rgba(118,118,128,0.24); color:var(--ink-2); }
   .ssh-pane.picking { overflow:hidden; padding-bottom:0; gap:0; }
   .ssh-searchbar { flex:none; padding:4px 0 10px; }
-  .ssh-pane.picking .ssh-results { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:12px 0 36px;
+  .ssh-pane.picking .ssh-results { flex:1; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:12px 0 36px;
     -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 14px); mask-image:linear-gradient(to bottom, transparent 0, #000 14px); }
+  .ssh-pane.picking .ssh-results::-webkit-scrollbar { display:none; width:0; height:0; }
   .ssh-search .s svg { width:15px; height:15px; display:block; }
   .ssh .ssh-search input { flex:1; min-width:0; height:auto; margin:0; padding:0; background:none; border:0; box-shadow:none; outline:none; font:inherit; color:var(--ink); }
   .ssh-search .q { position:relative; flex:1; min-width:0; display:flex; }

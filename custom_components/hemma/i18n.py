@@ -31,14 +31,22 @@ RUNTIME = """// Generated from custom_components/hemma/translations/dashboard/*.
   var TABLES = %s;
 
   var cache = { lang: null, table: null };
+  var announced = null;
 
   function resolve() {
     var root = document.querySelector('home-assistant');
-    var lang = (root && root.hass && root.hass.language) || 'en';
+    var lang = (root && root.hass && (root.hass.language || (root.hass.locale && root.hass.locale.language))) || (typeof navigator !== 'undefined' && navigator.language) || 'en';
     if (cache.lang === lang) return cache.table;
     cache.lang = lang;
-    cache.table = TABLES[lang] || TABLES[lang.split('-')[0]] || null;
+    var normalized = String(lang).replace(/_/g, '-').toLowerCase();
+    cache.table = TABLES[lang] || TABLES[normalized] || TABLES[normalized.split('-')[0]] || null;
     return cache.table;
+  }
+
+  function announce() {
+    if (!cache.table || cache.lang === announced) return;
+    announced = cache.lang;
+    try { window.dispatchEvent(new CustomEvent('hemma-i18n-ready', { detail: { language: cache.lang } })); } catch (_) {}
   }
 
   function fill(s, vars) {
@@ -50,15 +58,18 @@ RUNTIME = """// Generated from custom_components/hemma/translations/dashboard/*.
 
   window._hemmaT = function (key, en, vars) {
     var t = resolve();
+    announce();
     var s = (t && typeof t[key] === 'string' && t[key]) || en;
     return fill(typeof s === 'string' ? s : key, vars);
   };
 
   window._hemmaI18NLangs = Object.keys(TABLES);
+  window._hemmaI18NLanguage = function () { return cache.lang; };
 
   // Lovelace appends new resources, so this file may load either side of
   // hemma-core.js. Kick whichever waiters core has already flushed.
   if (!resolve()) return;
+  announce();
   var w = window._hemmaCoreWaiters || window._hemmaKicked;
   if (!w || typeof window.hemmaKick !== 'function') return;
   setTimeout(function () {
