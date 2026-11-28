@@ -120,8 +120,9 @@ hemma_lock:
       - --hemma-icon-mask-image: |
           [[[
             if (variables.open_doors) return window.hemmaMaskUrl('door-open');
-            if (entity.state === 'unlocked') return window.hemmaMaskUrl(variables.icon_unlocked || 'lock-open-fill');
-            if (entity.state === 'unlocking') return window.hemmaMaskUrl('lock-unlocking-fill');
+            const state = String(entity?.state || '').toLowerCase();
+            if (state === 'unlocked') return window.hemmaMaskUrl(variables.icon_unlocked || 'lock-open-fill');
+            if (state === 'unlocking') return window.hemmaMaskUrl('lock-unlocking-fill');
             return window.hemmaMaskUrl(variables.icon_locked || 'lock-fill');
           ]]]
     img_cell:
