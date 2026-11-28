@@ -10,6 +10,11 @@ controls the X11/HDMI display, not the Home Assistant server:
 - during the active window: DPMS and idle/sleep are disabled, so the EMA
   screensaver remains available without the computer suspending.
 
+The Openbox autostart must not launch the retired per-user
+`tecnohead-display-schedule` helper. The schedule service is the single owner
+of DPMS; keeping both processes active makes them race at the daily boundaries
+and can leave the HDMI panel black until the next mouse movement.
+
 The computer itself is intentionally not forced into Linux suspend/hibernate.
 That would prevent the existing daily reboot at 03:00 and would require a
 hardware-specific RTC wake-up configuration. The existing kiosk reboot timer

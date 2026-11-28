@@ -61,6 +61,10 @@ set_active_display() {
   # Keep the HDMI panel lit while Hemma owns the visible screensaver.
   xset_cmd s off
   xset_cmd s noblank
+  # Reassert this on every poll. Some HDMI adapters leave the monitor asleep
+  # after a link/power transition. Force it on first, then disable DPMS last:
+  # this adapter re-enables DPMS as a side effect of "force on".
+  xset_cmd dpms force on
   xset_cmd -dpms
 }
 
@@ -134,7 +138,6 @@ while :; do
     set_active_display
     start_sleep_inhibitor
     if [ "$last_state" != active ]; then
-      force_display_on
       printf '%s\n' "Active window: 05:00-$(sleep_at | sed 's/\(..\)$/:\1/'); display on; sleep inhibited"
     fi
   else
