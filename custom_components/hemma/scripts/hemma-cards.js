@@ -2881,6 +2881,170 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .person .pr em svg { display: block; flex: none; } .person .pr em.low { color: #FF453A; } .person .pr em.chg { color: var(--hv-batt-chg-ink, #30D158); }
     @media (max-width: 768px) { .person .av { width: 120px; height: 120px; font-size: 44px; margin-top: 40px; } .person .pmap { height: 220px; } }
   `;
+  const VEHICLE_CSS = `
+    :host { display:block; color:var(--primary-text-color); font-family:inherit; }
+    .vehicle { box-sizing:border-box; display:flex; flex-direction:column; gap:13px; padding:22px; min-height:0; }
+    .vhead { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+    .vhead-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .vhead b { font-size:27px; line-height:1.05; letter-spacing:-.04em; }
+    .vhead span { color:var(--secondary-text-color); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vhead ha-icon { flex:none; color:var(--hemma-color-teal,#00c3d0); --mdc-icon-size:27px; }
+    .vhero { display:grid; grid-template-columns:92px minmax(0,1fr) auto; align-items:center; gap:14px; padding:14px; border-radius:22px; background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.045)); border:1px solid rgba(255,255,255,.12); }
+    .vcar { width:92px; height:64px; display:grid; place-items:center; border-radius:18px; background:rgba(255,255,255,.08); color:rgba(225,235,242,.94); }
+    .vcar ha-icon { --mdc-icon-size:68px; }
+    .vrange { min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .vrange b { font-size:39px; line-height:1; letter-spacing:-.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vrange small { color:var(--secondary-text-color); font-size:12px; }
+    .vconn { display:flex; align-items:center; gap:7px; color:var(--secondary-text-color); font-size:12px; white-space:nowrap; }
+    .vconn i { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.40); box-shadow:0 0 0 3px rgba(255,255,255,.07); }
+    .vconn.good { color:var(--hemma-color-green,#30d158); }
+    .vconn.good i { background:var(--hemma-color-green,#30d158); box-shadow:0 0 0 3px rgba(48,209,88,.12); }
+    .vbattery { display:flex; flex-direction:column; gap:7px; }
+    .vbat-label { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+    .vbat-label b { font-size:24px; line-height:1; }
+    .vbat-label span { color:var(--secondary-text-color); font-size:12px; }
+    .vbar { height:10px; border-radius:999px; background:rgba(255,255,255,.13); overflow:hidden; }
+    .vbar i { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--hemma-color-blue,#168aff),var(--hemma-color-ice,#3cd3fe)); transition:width .35s ease; }
+    .vstats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .vstat { min-width:0; display:flex; flex-direction:column; gap:4px; padding:10px 11px; border-radius:15px; background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.10); }
+    .vstat small { color:var(--secondary-text-color); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vstat b { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vstatus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .vchip { min-width:0; display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:15px; background:rgba(48,209,88,.08); border:1px solid rgba(48,209,88,.25); }
+    .vchip ha-icon { flex:none; --mdc-icon-size:17px; color:var(--hemma-color-green,#30d158); }
+    .vchip span { min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .vchip b { font-size:11px; font-weight:700; }
+    .vchip small { color:var(--secondary-text-color); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vchip.warn { background:rgba(255,146,48,.11); border-color:rgba(255,146,48,.38); }
+    .vchip.warn ha-icon { color:var(--hemma-color-orange,#ff9230); }
+    .vsection { display:flex; flex-direction:column; gap:7px; }
+    .vsection > label { color:var(--secondary-text-color); font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+    .vactions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .vaction { min-width:0; min-height:37px; display:flex; align-items:center; justify-content:center; gap:6px; padding:7px 8px; border:1px solid rgba(255,255,255,.15); border-radius:12px; background:rgba(255,255,255,.08); color:var(--primary-text-color); font:inherit; font-size:11px; font-weight:650; cursor:pointer; transition:background .16s ease, transform .16s ease; }
+    .vaction:hover { background:rgba(255,255,255,.16); }
+    .vaction:active { transform:scale(.98); }
+    .vaction[hidden] { display:none; }
+    .vaction ha-icon { flex:none; --mdc-icon-size:16px; color:var(--secondary-text-color); }
+    .vaction.climate { color:var(--hemma-color-ice,#3cd3fe); border-color:rgba(60,211,254,.28); }
+    .vaction.climate ha-icon { color:var(--hemma-color-ice,#3cd3fe); }
+    @media (max-width: 560px) { .vehicle { padding:17px; gap:10px; } .vhero { grid-template-columns:70px minmax(0,1fr); padding:11px; } .vcar { width:70px; height:52px; } .vcar ha-icon { --mdc-icon-size:53px; } .vconn { grid-column:2; } .vhead b { font-size:23px; } .vrange b { font-size:31px; } .vstats { grid-template-columns:repeat(2,minmax(0,1fr)); } .vactions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  `;
+  class HemmaVehiclePanel extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }); }
+    setConfig(c) { this._config = c || {}; this._built = false; }
+    getCardSize() { return 8; }
+    set hass(h) { this._hass = h; if (!this._built) this._build(); else this._paint(); }
+    _id(key) { return String(this._config?.[key] || '').trim(); }
+    _state(key) { const id = this._id(key); return id && this._hass?.states?.[id] || null; }
+    _raw(key) { return String(this._state(key)?.state ?? '').trim(); }
+    _num(key) { const n = Number(this._state(key)?.state); return Number.isFinite(n) ? n : null; }
+    _unit(key, fallback = '') { return String(this._state(key)?.attributes?.unit_of_measurement || fallback); }
+    _fmt(value, digits = 0) { return value == null ? '—' : new Intl.NumberFormat('pt-BR', { maximumFractionDigits: digits }).format(value); }
+    _ids(key) { const v = this._config?.[key]; return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
+    _norm(value) { return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    _map(key, values, fallback = '—') { const raw = this._norm(this._raw(key)); return values[raw] || (raw && !['unknown', 'unavailable', 'none'].includes(raw) ? this._raw(key) : fallback); }
+    _open(key, words = ['on', 'open', 'opening', 'ajar']) {
+      const list = this._ids(key), active = list.filter((id) => words.includes(this._norm(this._hass?.states?.[id]?.state)));
+      return { list, active };
+    }
+    _serviceAlert() {
+      const raw = this._norm(this._raw('entity_service'));
+      return !!raw && !['unknown', 'unavailable', 'none', 'no_warning', 'no warning', 'ok', 'normal', 'off'].includes(raw);
+    }
+    _build() {
+      if (!this._config || !this._hass) return;
+      this._built = true;
+      this.shadowRoot.innerHTML = `<style>${VEHICLE_CSS}</style><div class="vehicle">
+        <div class="vhead"><div class="vhead-copy"><b class="vtitle"></b><span class="vlocation"></span></div><ha-icon icon="mdi:car-electric"></ha-icon></div>
+        <div class="vhero"><div class="vcar"><ha-icon icon="mdi:car-electric"></ha-icon></div><div class="vrange"><b data-k="range">—</b><small>Autonomia</small></div><div class="vconn"><i></i><span data-k="connection">—</span></div></div>
+        <div class="vbattery"><div class="vbat-label"><b data-k="battery">—</b><span>Bateria</span></div><div class="vbar"><i></i></div></div>
+        <div class="vstats">
+          <div class="vstat"><small>Odômetro</small><b data-k="odometer">—</b></div>
+          <div class="vstat"><small>Carregamento</small><b data-k="charging">—</b></div>
+          <div class="vstat"><small>Segurança</small><b data-k="lock">—</b></div>
+          <div class="vstat"><small>Capacidade</small><b data-k="capacity">—</b></div>
+          <div class="vstat"><small>Potência</small><b data-k="power">—</b></div>
+          <div class="vstat"><small>Tempo de carga</small><b data-k="charge-time">—</b></div>
+        </div>
+        <div class="vstatus">
+          <div class="vchip" data-status="doors"><ha-icon icon="mdi:car-door"></ha-icon><span><b>Portas</b><small data-k="doors">—</small></span></div>
+          <div class="vchip" data-status="windows"><ha-icon icon="mdi:car-door-lock"></ha-icon><span><b>Vidros</b><small data-k="windows">—</small></span></div>
+          <div class="vchip" data-status="alerts"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span><b>Alertas</b><small data-k="alerts">Sem alertas</small></span></div>
+          <div class="vchip" data-status="vehicle"><ha-icon icon="mdi:lan-connect"></ha-icon><span><b>Veículo</b><small data-k="vehicle-connection">—</small></span></div>
+        </div>
+        <div class="vsection"><label>Climatização</label><div class="vactions">
+          <button type="button" class="vaction climate" data-action="press" data-entity-key="entity_climate_start"><ha-icon icon="mdi:fan"></ha-icon><span>Iniciar</span></button>
+          <button type="button" class="vaction climate" data-action="press" data-entity-key="entity_climate_stop"><ha-icon icon="mdi:fan-off"></ha-icon><span>Parar</span></button>
+        </div></div>
+        <div class="vsection"><label>Segurança e sinalização</label><div class="vactions">
+          <button type="button" class="vaction" data-action="lock" data-entity-key="entity_lock"><ha-icon icon="mdi:lock"></ha-icon><span>Trancar</span></button>
+          <button type="button" class="vaction" data-action="unlock" data-entity-key="entity_lock"><ha-icon icon="mdi:lock-open-variant"></ha-icon><span>Destrancar</span></button>
+          <button type="button" class="vaction" data-action="press" data-entity-key="entity_lock_reduced"><ha-icon icon="mdi:lock-smart"></ha-icon><span>Trava reduzida</span></button>
+          <button type="button" class="vaction" data-action="press" data-entity-key="entity_flash"><ha-icon icon="mdi:car-light-high"></ha-icon><span>Piscar</span></button>
+          <button type="button" class="vaction" data-action="press" data-entity-key="entity_horn"><ha-icon icon="mdi:bullhorn"></ha-icon><span>Buzina</span></button>
+          <button type="button" class="vaction" data-action="press" data-entity-key="entity_horn_flash"><ha-icon icon="mdi:car-emergency"></ha-icon><span>Buzina + pisca</span></button>
+        </div></div>
+      </div>`;
+      this.shadowRoot.querySelectorAll('[data-action]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const id = this._id(button.dataset.entityKey);
+          if (!id || !this._hass?.callService) return;
+          const domain = id.split('.')[0];
+          const service = button.dataset.action === 'lock' ? 'lock' : button.dataset.action === 'unlock' ? 'unlock' : 'press';
+          this._hass.callService(domain, service, { entity_id: id });
+        });
+      });
+      this._paint();
+    }
+    _paint() {
+      const root = this.shadowRoot;
+      if (!root.querySelector('.vtitle')) return;
+      const set = (key, value) => { const el = root.querySelector(`[data-k="${key}"]`); if (el) el.textContent = value; };
+      const battery = this._num('entity_battery');
+      const range = this._num('entity_range');
+      const odo = this._num('entity_odometer');
+      const capacity = this._num('entity_battery_capacity');
+      const power = this._num('entity_charge_power');
+      const chargeTime = this._num('entity_charge_time');
+      const connection = this._map('entity_connection', { connected: 'Conectado', on: 'Conectado', available: 'Disponível', disconnected: 'Desconectado', off: 'Desconectado', fault: 'Falha' }, 'Sem comunicação');
+      const vehicleConnection = this._map('entity_vehicle_connection', { connected: 'Conectado', on: 'Conectado', available: 'Disponível', car_in_use: 'Em uso', no_internet: 'Sem internet', power_saving_mode: 'Economia de energia', disconnected: 'Desconectado' }, '—');
+      const charging = this._map('entity_charging_state', { charging: 'Carregando', discharging: 'Descargando', done: 'Completo', complete: 'Completo', scheduled: 'Agendado', idle: 'Parado', error: 'Erro' }, 'Indisponível');
+      const lock = this._map('entity_lock', { locked: 'Trancado', locking: 'Trancando', unlocked: 'Destrancado', unlocking: 'Destrancando' }, 'Indisponível');
+      const doors = this._open('door_entities');
+      const windows = this._open('window_entities');
+      const alertIds = this._open('alert_entities', ['on', 'open', 'opening', 'problem', 'alert']).active;
+      const alertCount = alertIds.length + (this._serviceAlert() ? 1 : 0);
+      const alertText = alertCount ? `${alertCount} alerta${alertCount === 1 ? '' : 's'}` : 'Sem alertas';
+      const doorsText = doors.list.length ? (doors.active.length ? `${doors.active.length} aberta${doors.active.length === 1 ? '' : 's'}` : 'Fechadas') : 'Sem leitura';
+      const windowsText = windows.list.length ? (windows.active.length ? `${windows.active.length} aberto${windows.active.length === 1 ? '' : 's'}` : 'Fechados') : 'Sem leitura';
+      const name = this._config.name || `${this._config.make || 'Volvo'} ${this._config.model || 'EX40'}`;
+      root.querySelector('.vtitle').textContent = name;
+      root.querySelector('.vlocation').textContent = this._config.location || 'Garagem · Externo Frente';
+      set('battery', battery == null ? '—' : `${this._fmt(battery)}%`);
+      set('range', range == null ? '—' : `${this._fmt(range)} ${this._unit('entity_range', 'km')}`);
+      set('odometer', odo == null ? '—' : `${this._fmt(odo)} ${this._unit('entity_odometer', 'km')}`);
+      set('charging', charging);
+      set('lock', lock);
+      set('capacity', capacity == null ? '—' : `${this._fmt(capacity, 1)} ${this._unit('entity_battery_capacity', 'kWh')}`);
+      set('power', power == null ? '—' : `${this._fmt(power)} ${this._unit('entity_charge_power', 'W')}`);
+      set('charge-time', chargeTime == null ? '—' : `${this._fmt(chargeTime)} min`);
+      set('connection', connection);
+      set('vehicle-connection', vehicleConnection);
+      set('doors', doorsText);
+      set('windows', windowsText);
+      set('alerts', alertText);
+      const bar = root.querySelector('.vbar i');
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, battery == null ? 0 : battery))}%`;
+      const conn = root.querySelector('.vconn');
+      if (conn) conn.classList.toggle('good', ['Conectado', 'Disponível'].includes(connection));
+      const tones = { doors: doors.active.length, windows: windows.active.length, alerts: alertCount, vehicle: ['Conectado', 'Disponível'].includes(vehicleConnection) ? 0 : 1 };
+      Object.entries(tones).forEach(([key, bad]) => { const el = root.querySelector(`[data-status="${key}"]`); if (el) el.classList.toggle('warn', !!bad); });
+      root.querySelectorAll('[data-action]').forEach((button) => { button.hidden = !this._id(button.dataset.entityKey); });
+    }
+  }
+  if (!customElements.get('hemma-vehicle-panel')) customElements.define('hemma-vehicle-panel', HemmaVehiclePanel);
+
   class HemmaPersonPanel extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
     setConfig(c) { this._config = c || {}; this._built = false; }

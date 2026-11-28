@@ -190,44 +190,6 @@
     return root && root.host ? root.host : null;
   }
 
-  function isVehicleCard(el) {
-    if (!el) return false;
-    var templates = configTemplates(el);
-    if (templates.some(function (template) {
-      return String(template || '').indexOf('hemma_vehicle') !== -1;
-    })) return true;
-    var cfg = el._config || el.config || {};
-    var variables = cfg.variables || {};
-    return !!(variables.vehicle_make || variables.vehicle_model || variables.entity_battery);
-  }
-
-  function findVehicleCards() {
-    var found = [];
-    walkFind(document, 'button-card', found, 0);
-    return found.filter(function (el, index, list) {
-      return list.indexOf(el) === index && isVehicleCard(el) && isVisible(el);
-    });
-  }
-
-  function vehicleExtrasHeight() {
-    var cards = findVehicleCards();
-    var total = 0;
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      var rect = card.getBoundingClientRect();
-      var height = rect.height;
-      try {
-        var cs = getComputedStyle(card);
-        if (height <= 0) height = parseFloat(cs.height) || 0;
-        height += (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
-      } catch (e) {}
-      // hemma_vehicle has a 360px design height.  Keep that minimum while
-      // the custom element is still settling its shadow DOM.
-      total += Math.max(320, height || 0);
-    }
-    return total;
-  }
-
   function setHeroExtrasAttribute(hasExtras) {
     var stack = findRoomHeaderStack();
     if (!stack) return;
@@ -285,13 +247,6 @@
   // the viewport and the whole dashboard scrolls.
   var lastExtras = -1;
   function extrasHeight() {
-    // The vehicle card is a standalone card after the room hero.  It lives
-    // outside the hero's shadow root, so sibling walking cannot see it.  Use
-    // its measured height directly; this is also stable when the row changes
-    // state and prevents the card from being painted behind the hero.
-    var vehicleHeight = vehicleExtrasHeight();
-    if (vehicleHeight > 0) return vehicleHeight;
-
     var row = findActiveEntityRow();
     if (!row) return 0;
     var node = row;
