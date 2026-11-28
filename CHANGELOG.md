@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Volvo vehicle tile
+
+- Volvo EX40 is now a managed Hemma Studio tile in the room layout, using the battery sensor as its compact car/sensor tile and opening the full vehicle control popup on tap.
+- The vehicle tile exposes its sensor and control mappings in the Studio's advanced settings, and missing lock entities now fall back to a safe icon instead of rendering a template error.
+
 ### Today family photos
 
 - The Tecnohead Today panel now shows only portrait photos in a full-height centre lane. The complete image stays visible, with a softly blurred copy filling the side areas when its aspect ratio is narrower than the lane.

@@ -19,9 +19,11 @@ hemma_lock:
 
   entity_picture: |
     [[[
+      if (!entity) return window.hemmaIconUrl(variables.icon_locked || 'lock-fill');
       if (variables.open_doors) return window.hemmaIconUrl('door-open');
-      if (entity.state === 'unlocked') return window.hemmaIconUrl(variables.icon_unlocked || 'lock-open-fill');
-      if (entity.state === 'unlocking') return window.hemmaIconUrl('lock-unlocking-fill');
+      const state = String(entity.state || '').toLowerCase();
+      if (state === 'unlocked') return window.hemmaIconUrl(variables.icon_unlocked || 'lock-open-fill');
+      if (state === 'unlocking') return window.hemmaIconUrl('lock-unlocking-fill');
       return window.hemmaIconUrl(variables.icon_locked || 'lock-fill');
     ]]]
 
