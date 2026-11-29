@@ -3856,6 +3856,28 @@ window.hemmaMenuGlass = {
       return Object.assign({}, hass, { entities: r.entities, devices: r.devices, areas: r.areas });
     }
 
+    // Room panes are prebuilt in the background for fast navigation.  If that
+    // happens before the async HA registries arrive, the pane keeps the few
+    // lights that were present in the saved dashboard and never gets another
+    // membership pass.  Drop those panes as soon as the registry becomes
+    // authoritative; the next fill rebuilds Home and every room from the full
+    // area membership, preserving the configured order as its prefix.
+    _invalidateHemmaLightShelves() {
+      const page = this._catPage;
+      const body = page && page.querySelector('.cat-body');
+      if (body) body.replaceChildren();
+      this._shelfMap = null;
+      this._shelfPage = null;
+      this._shelfCfg = null;
+      this._shelfSig = null;
+      this._prebuilt = null;
+      this._bodyKey = null;
+      this._pane = null;
+      this._catCards = [];
+      this._npBox = null;
+      this._sortSig = null;
+    }
+
     _ensureHemmaRegistry(hass) {
       if (!hass || typeof hass.callWS !== 'function') return;
       const conn = hass.connection || hass;
@@ -3869,6 +3891,7 @@ window.hemmaMenuGlass = {
       const hasRegistry = hass.entities && hass.devices && hass.areas
         && Object.keys(hass.entities).length && Object.keys(hass.areas).length;
       if (hasRegistry) {
+        this._invalidateHemmaLightShelves();
         this._hemmaRegistryData = { entities: hass.entities, devices: hass.devices, areas: hass.areas };
         window._hemmaRegistryConn = conn;
         window._hemmaRegistryData = this._hemmaRegistryData;
@@ -3894,6 +3917,7 @@ window.hemmaMenuGlass = {
           devices: asMap(devices, 'id'),
           entities: asMap(entities, 'entity_id'),
         };
+        this._invalidateHemmaLightShelves();
         window._hemmaRegistryConn = conn;
         window._hemmaRegistryData = this._hemmaRegistryData;
         this._hemmaRegistryP = null;
@@ -5356,7 +5380,12 @@ window.hemmaMenuGlass = {
         if (sec && sec.scenes) box.classList.add('cat-scene-sec');
         else if (sec) {
           box.classList.add('cat-accessory-sec');
-          if (sec.lightSection) box.classList.add('cat-light-sec');
+          // A light category can come from the dashboard's generic room
+          // sections and therefore not carry the explicit lightSection flag.
+          // Detect it here too, so the complete list is a wrapping grid rather
+          // than a three-card horizontal rail.
+          const hasLight = (sec.cards || []).some((c) => window.hemmaLightEntity && window.hemmaLightEntity(c));
+          if (sec.lightSection || k === 'lights' || sec.completeLights || hasLight) box.classList.add('cat-light-sec');
           if (k === 'home' && !scope && !sec.fav) box.classList.add('cat-home-room-sec');
         }
         return body.appendChild(box);
