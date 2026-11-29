@@ -8732,6 +8732,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .corner.rmc svg { height: 19px; width: auto; color: var(--hv-pi, #fff); }
     .wrap.med > :not(.rpage) { transition: transform .38s cubic-bezier(0.2, 0.9, 0.25, 1), opacity .26s ease; }
     .wrap.med.rem > :not(.rpage) { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+    /* A TV tile is only a launcher for its remote. There must be no hidden
+       media slab, header, or corner control left behind the remote. */
+    .wrap.tv-only > .hd, .wrap.tv-only > .slab, .wrap.tv-only > .corner { display: none; }
     .rpage { position: absolute; inset: calc(-1 * var(--rx-t, 0px)) 0 calc(-1 * var(--rx-b, 0px)); padding-top: var(--rpt, 18px) !important; z-index: 3; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: 18px 20px 26px;
       transform: translateX(100%); opacity: 0; pointer-events: none; transition: transform .38s cubic-bezier(0.2, 0.9, 0.25, 1), opacity .26s ease; }
     .wrap.med.rem { overflow: visible; }
@@ -8804,7 +8807,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .rpage .gmenu:not(.mac) button:has(.gi) { padding: 0 22px 0 76px; }
     .rpage .gmenu:not(.mac) .gi { left: 40px; right: auto; width: 22px; height: 22px; margin-top: -11px; }
     .rpad { position: relative; flex: 1 1 auto; min-height: 180px; align-self: stretch; margin-top: 26px; border-radius: 40px; overflow: hidden; outline: none;
-      background: #1c1c1e; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      background: #1c1c1e; touch-action: none; overscroll-behavior: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .rpad .rglow { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .25s ease;
       background: radial-gradient(circle, rgba(var(--hv-pk, 255,255,255),0.24), rgba(var(--hv-pk, 255,255,255),0) 70%); }
     .rpad.down .rglow { opacity: 1; transition: opacity .08s ease; }
@@ -8838,7 +8841,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     @media (max-width: 768px) { .rpage { --rc: 56px; --rs: 84px; --rl: 110px; --rpt: var(--rx-pt, 0px); padding: 0 16px var(--rx-pb, calc(max(16px, var(--sab, 0px)) + 16px)); } .rtop { gap: 16px; } .rpage .rdev { font-size: 20px; } .rdev em { width: 8px; height: 13px; } .rdev .rtv { width: 16px; height: 16px; } .rinputs { margin-top: 16px; } .rinputs button { height: 40px; border-radius: 20px; font-size: 15px; } .rpad { margin-top: 32px; border-radius: 44px; } .rvol button { height: 44px; border-radius: 22px; } .rbtns { margin-top: 26px; padding: 0 0; } }
   `;
   const RM_FULL_CSS = `
-    :host { position: fixed; inset: 0; z-index: 2147483100; display: block; color: #fff; font-family: var(--hemma-font, -apple-system, system-ui, sans-serif); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    :host { position: fixed; inset: 0; z-index: 2147483100; display: block; color: #fff; font-family: var(--hemma-font, -apple-system, system-ui, sans-serif); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
     .rpage.full { inset: 0; transform: none; opacity: 1; pointer-events: auto; transition: none; --rc: 56px; --rs: 84px; --rl: 109px; --rx: max(24px, calc(50% - 350px));
       padding: max(40px, calc(env(safe-area-inset-top, 0px) + 16px)) var(--rx) 23px !important; }
     .full .rtop { gap: 16px; touch-action: none; }
@@ -9348,7 +9351,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const step = f(MF.VOL) || f(1024);
       // A player that claims volume_set but never reports a level (Apple TV) ignores the slider; it gets the step buttons.
       const level = f(MF.VOL) && a.volume_level != null && Number.isFinite(Number(a.volume_level));
-      let body = '', bare = false;
+      let body = '';
       if (mode === 'gone') body = `<div class="none">${esc(T('media.nothing_playing', 'Nothing playing'))}</div>`;
       else if (mode === 'plex') {
         body = `<div class="art cover"></div><div class="trk"><b></b><span></span></div>`
@@ -9360,9 +9363,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       } else if (mode === 'activity') {
         body = `<div class="art cover"></div><div class="trk"><b></b><span></span></div><div class="det"></div>`;
       } else if (mode === 'tv') {
-        bare = true;
-        // TV tiles open into the one fixed remote below. Do not leave the old
-        // picker/power control underneath it, where it looks like a second remote.
+        // TV tiles open into the one fixed remote below. The TV card has no
+        // secondary body: leaving an empty media slab here creates a second
+        // control underneath the remote sheet on touch panels.
         body = '';
       } else if (mode === 'quiet') {
         body = `<div class="art ph"><i style="--i:url(&quot;${MD_NOTE}&quot;)"></i></div><div class="trk quiet"><b>${esc(T('media.not_playing', 'Not Playing'))}</b></div>`
@@ -9380,10 +9383,12 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const hero = mode === 'media' || mode === 'plex' || mode === 'activity';
       const rm = mode === 'plex' || mode === 'activity' || mode === 'gone' ? null : this._remoteFor(this._config.entity);
       const openRemote = mode === 'tv' && !!rm && !this._remoteAutoOpened;
+      const tvOnly = mode === 'tv';
+      const content = tvOnly ? '' : `<div class="slab">${body}</div>`;
       this._rid = rm;
       this.classList.toggle('fullp', !!this._config.full);
-      root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${SLAB_CSS}${MEDIA_CSS}${BIG_CSS}${RM_CSS}${CAPS_CSS}${FULLMED_CSS}</style><div class="wrap multi lst med${hero ? ' wash' : ''}">`
-        + `${hero ? '<div class="glow"><i></i></div>' : ''}<div class="hd"><b></b><span></span></div><div class="slab${bare ? ' bare' : ''}">${body}</div>`
+      root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${SLAB_CSS}${MEDIA_CSS}${BIG_CSS}${RM_CSS}${CAPS_CSS}${FULLMED_CSS}</style><div class="wrap multi lst med${hero ? ' wash' : ''}${tvOnly ? ' tv-only' : ''}">`
+        + `${hero ? '<div class="glow"><i></i></div>' : ''}<div class="hd"><b></b><span></span></div>${content}`
         + (rm && mode === 'tv' ? `<button type="button" class="corner gear rmc" aria-label="${esc(T('media.remote', 'Remote'))}">${RM_I.remote}</button>` : '')
         + (!this._config.full && hero && mode !== 'activity' && window.hemmaMediaFull ? `<button type="button" class="corner open fexp" data-notip aria-label="${esc(T('media.full_screen', 'Full screen'))}"><i style="--i:url(&quot;${MF_EXPAND}&quot;)"></i></button>` : '')
         + `<button type="button" class="corner gear" aria-label="${esc(T('lights.settings', 'Settings'))}"><i style="--i:url(&quot;${GEAR_SOLID}&quot;)"></i></button>`
@@ -9542,10 +9547,11 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const rstop = () => { if (!rh) return; clearTimeout(rh.t); clearInterval(rh.i); ring.classList.remove('down'); rh = null; };
       const QR = { up: 0, right: 90, down: 180, left: 270 };
       const setQ = (q) => { ring.dataset.q = q; if (q in QR) ring.style.setProperty('--qr', QR[q] + 'deg'); };
-      ring.addEventListener('pointermove', (e) => setQ(zone(e)));
+      const blockPadEvent = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
+      ring.addEventListener('pointermove', (e) => { blockPadEvent(e); setQ(zone(e)); });
       ring.addEventListener('pointerleave', () => { ring.dataset.q = ''; rstop(); });
       ring.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
+        blockPadEvent(e);
         const q = zone(e);
         if (!q) return;
         rstop();
@@ -9556,9 +9562,11 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         if (q === 'ok') rh.t = setTimeout(() => { if (rh) { rh.held = true; send('select', true); } }, 550);
         else { send(q); rh.t = setTimeout(() => { if (rh) rh.i = setInterval(() => send(q), 220); }, 450); }
       });
-      ring.addEventListener('pointerup', () => { if (rh && rh.q === 'ok' && !rh.held) send('select'); rstop(); });
+      ring.addEventListener('pointerup', (e) => { blockPadEvent(e); if (rh && rh.q === 'ok' && !rh.held) send('select'); rstop(); });
+      ring.addEventListener('pointercancel', (e) => { blockPadEvent(e); rstop(); });
       pad.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && ringMode()) return;
+        blockPadEvent(e);
         try { pad.setPointerCapture(e.pointerId); } catch (_) {}
         const [x, y] = at(e);
         stop();
@@ -9568,6 +9576,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         g.ht = setTimeout(() => { if (g && !g.moved) { g.held = true; pad.classList.add('hold'); send('select', true); } }, 550);
       });
       pad.addEventListener('pointermove', (e) => {
+        blockPadEvent(e);
         if (!g) return;
         const [x, y] = at(e);
         glow.style.left = x + 'px'; glow.style.top = y + 'px';
@@ -9582,6 +9591,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         g.rt = setTimeout(() => { gg.rep = setInterval(() => { if (g === gg) send(gg.dir); }, 220); }, 450);
       });
       const up = (e) => {
+        blockPadEvent(e);
         if (!g) return;
         const [x, y] = at(e);
         stop();
@@ -9590,7 +9600,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         pad.classList.remove('down', 'hold');
       };
       pad.addEventListener('pointerup', up);
-      pad.addEventListener('pointercancel', () => { stop(); g = null; pad.classList.remove('down', 'hold'); });
+      pad.addEventListener('pointercancel', (e) => { blockPadEvent(e); stop(); g = null; pad.classList.remove('down', 'hold'); });
       const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'select', ' ': 'select' };
       pad.addEventListener('keydown', (e) => {
         if (KEYS[e.key]) { e.preventDefault(); send(KEYS[e.key]); }

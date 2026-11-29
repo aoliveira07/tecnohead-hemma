@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.30
+
+### TV remote gesture isolation
+
+- Removed the empty media card/control behind the TV remote popup so the popup is the only TV control shown.
+- Prevented the remote pad and ring gestures from bubbling into the dashboard or scrolling the page.
+- Kept vertical navigation bound to the live Home Assistant blueprint payloads, including repeated press handling.
+
 ## 2.5.29
 
 ### Blueprint TV remote
