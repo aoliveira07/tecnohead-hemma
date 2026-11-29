@@ -1723,6 +1723,15 @@ window.hemmaMenuGlass = {
     const roomKey = String(room || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
     const out = [];
     const seen = new Set();
+    const asLeafCard = (card) => {
+      if (!card || typeof card !== 'object') return card;
+      if (card.type === 'conditional' && card.card) {
+        return Object.assign({}, card, { card: asLeafCard(card.card) });
+      }
+      return Object.assign({}, card, {
+        variables: Object.assign({}, card.variables || {}, { as_light: true }),
+      });
+    };
     const areaFor = (id) => {
       const e = ents[id] || {};
       const areaId = e.area_id || (e.device_id && devs[e.device_id] && devs[e.device_id].area_id);
@@ -1744,7 +1753,7 @@ window.hemmaMenuGlass = {
       if (seen.has(id) || !st[id]) return;
       seen.add(id);
       const sourceId = window.hemmaLightEntity(source);
-      if (source && sourceId === id) out.push(source);
+      if (source && sourceId === id) out.push(asLeafCard(source));
       else out.push({ type: 'custom:button-card', template: 'hemma_light', entity: id, variables: { as_light: true } });
     };
     const addCard = (card) => {
@@ -3739,8 +3748,61 @@ window.hemmaMenuGlass = {
       this._syncRoute();
     }
 
+    _withHemmaRegistry(hass) {
+      const r = this._hemmaRegistryData;
+      if (!hass || !r) return hass;
+      return Object.assign({}, hass, { entities: r.entities, devices: r.devices, areas: r.areas });
+    }
+
+    _ensureHemmaRegistry(hass) {
+      if (!hass || typeof hass.callWS !== 'function') return;
+      const conn = hass.connection || hass;
+      if (this._hemmaRegistryConn !== conn) {
+        this._hemmaRegistryConn = conn;
+        this._hemmaRegistryData = null;
+        this._hemmaRegistryP = null;
+      }
+      if (this._hemmaRegistryData || this._hemmaRegistryP) return;
+      const hasRegistry = hass.entities && hass.devices && hass.areas
+        && Object.keys(hass.entities).length && Object.keys(hass.areas).length;
+      if (hasRegistry) {
+        this._hemmaRegistryData = { entities: hass.entities, devices: hass.devices, areas: hass.areas };
+        return;
+      }
+      const asMap = (value, key) => {
+        const list = Array.isArray(value) ? value : Object.values(value || {});
+        return list.reduce((out, item) => {
+          const id = item && (item[key] || item.id);
+          if (id) out[id] = item;
+          return out;
+        }, {});
+      };
+      this._hemmaRegistryP = Promise.all([
+        hass.callWS({ type: 'config/area_registry/list' }),
+        hass.callWS({ type: 'config/device_registry/list' }),
+        hass.callWS({ type: 'config/entity_registry/list' }),
+      ]).then(([areas, devices, entities]) => {
+        if (this._hemmaRegistryConn !== conn) return;
+        this._hemmaRegistryData = {
+          areas: asMap(areas, 'area_id'),
+          devices: asMap(devices, 'id'),
+          entities: asMap(entities, 'entity_id'),
+        };
+        this._hemmaRegistryP = null;
+        if (this._hass && (this._hass.connection || this._hass) === conn) {
+          this._hass = this._withHemmaRegistry(this._hass);
+          this._syncBadges();
+          this._renderStatus();
+          this._syncOverview();
+          if (this._cat && this._catPage) void this._fillCat(this._cat);
+          else if (this._sideOpen) this._renderSideSummary();
+        }
+      }).catch(() => { this._hemmaRegistryP = null; });
+    }
+
     set hass(hass) {
-      this._hass = hass;
+      this._hass = this._withHemmaRegistry(hass);
+      this._ensureHemmaRegistry(hass);
       this._keepSources(hass);
       const dark = hass.themes && hass.themes.darkMode;
       if (dark !== this._bgDark) { this._bgDark = dark; if (this._bg) this._bgSync(true); }
@@ -4319,6 +4381,7 @@ window.hemmaMenuGlass = {
         return null;
       };
       const isHeader = (c) => [].concat((c && c.template) || []).indexOf('hemma_mobile_header') >= 0;
+      const isLightCard = (c) => catOf(c) === 'lights' || !!(window.hemmaLightEntity && window.hemmaLightEntity(c));
       let explicit = null;
       let favs = null;
       const rooms = [];
@@ -4380,8 +4443,33 @@ window.hemmaMenuGlass = {
         if (loose.length) normalized.push({ name: _hemmaT('nav.home', 'Home'), cards: loose });
         return normalized;
       };
-      if (explicit) return k === 'lights' ? lightSections(explicit) : explicit;
+      const completeHomeRooms = (list) => {
+        if (!Array.isArray(list)) return list;
+        return list.map((r) => {
+          if (!r || r.scenes || r.fav || !r.name) return r;
+          const configured = Array.isArray(r.cards) ? r.cards : [];
+          const lightConfigured = configured.filter(isLightCard);
+          const complete = window.hemmaLightCards
+            ? window.hemmaLightCards(this._hass, r.name, lightConfigured)
+            : this._expandLights(r.name, lightConfigured);
+          if (!complete.length) return r;
+          const cards = [];
+          let inserted = false;
+          configured.forEach((c) => {
+            if (isLightCard(c)) {
+              if (!inserted) { cards.push(...complete); inserted = true; }
+            } else cards.push(c);
+          });
+          if (!inserted) cards.push(...complete);
+          return Object.assign({}, r, { cards, completeLights: true });
+        });
+      };
+      if (explicit) {
+        if (k === 'lights') return lightSections(explicit);
+        return k === 'home' ? completeHomeRooms(explicit) : explicit;
+      }
       if (favs) rooms.unshift({ name: _hemmaT('mobile.favorites', 'Favorites'), cards: favs, fav: true });
+      if (k === 'home') return completeHomeRooms(rooms);
       if (k !== 'lights') return rooms;
       return lightSections(rooms);
     }
@@ -4873,13 +4961,14 @@ window.hemmaMenuGlass = {
       if (n) out.push({ scenes: true, room: sec.name, name: _hemmaT('nav.scenes', 'Scenes') });
       // Lights lists every light in the room, including lamps that are off;
       // the configured row is only the preferred order, not a membership filter.
-      if (buckets.has('lights')) {
-        const configured = buckets.get('lights');
-        buckets.set('lights', window.hemmaLightCards
-          ? window.hemmaLightCards(this._hass, sec.name, configured)
-          : this._expandLights(sec.name, configured));
-      }
-      ORDER.forEach((k) => { if (buckets.has(k)) out.push({ name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true }); });
+      const configured = buckets.get('lights') || [];
+      const complete = window.hemmaLightCards
+        ? window.hemmaLightCards(this._hass, sec.name, configured)
+        : this._expandLights(sec.name, configured);
+      if (complete.length) buckets.set('lights', complete);
+      ORDER.forEach((k) => {
+        if (buckets.has(k)) out.push({ name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true, lightSection: k === 'lights' });
+      });
       return out;
     }
 
@@ -5156,7 +5245,11 @@ window.hemmaMenuGlass = {
       const group = (sec) => {
         const box = Object.assign(document.createElement('div'), { className: 'cat-sec' });
         if (sec && sec.scenes) box.classList.add('cat-scene-sec');
-        else if (sec) box.classList.add('cat-accessory-sec');
+        else if (sec) {
+          box.classList.add('cat-accessory-sec');
+          if (sec.lightSection) box.classList.add('cat-light-sec');
+          if (k === 'home' && !scope && !sec.fav) box.classList.add('cat-home-room-sec');
+        }
         return body.appendChild(box);
       };
       if (organization) {
@@ -9321,6 +9414,27 @@ window.hemmaMenuGlass = {
             .cat-accessory-sec .cat-grid { gap: 14px; padding-bottom: 10px; }
             .cat-accessory-sec .cat-grid > * { flex-basis: clamp(210px, 34vw, 300px); min-height: 96px; }
             .cat-accessory-sec .cat-grid > [data-hemma-size="large"] { flex-basis: clamp(270px, 42vw, 390px); min-height: 196px; }
+          }
+          /* Room and Home light lists are complete grids, not three-card rails.
+             A rail hid the remaining lights off the right edge of the touch panel. */
+          .cat-home-room-sec .cat-grid,
+          .cat-light-sec .cat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            grid-auto-rows: 75px;
+            grid-auto-flow: row dense;
+            gap: 10px;
+            overflow: visible;
+            padding: 2px 0 8px;
+            scroll-snap-type: none;
+            touch-action: auto;
+          }
+          .cat-home-room-sec .cat-grid > *,
+          .cat-light-sec .cat-grid > * {
+            flex: none;
+            min-width: 0;
+            min-height: 0;
+            scroll-snap-align: none;
           }
           .cat-pane[hidden] { display: none !important; }
           /* Safari otherwise shifts the scroll when the page left behind a slide is taken away, carrying the first section under the header. */

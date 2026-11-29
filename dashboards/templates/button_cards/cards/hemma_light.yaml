@@ -121,6 +121,11 @@ hemma_light:
     card:
       # light.svg carries ~6% baked viewBox padding, so 60% * 1.06.
       - --hemma-icon-mask-scale: 63.6%
+      # Physical light tiles are slightly smaller than the camera tile. The
+      # expanded room/Home lists use as_light so their icon returns to the
+      # previous touch-panel size without changing other entity cards.
+      - --hemma-icon-circle-size: |
+          [[[ return variables.as_light ? '36px' : '42px'; ]]]
 
     entity_picture:
       - width: 100%
