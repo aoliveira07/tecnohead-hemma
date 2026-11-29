@@ -7,6 +7,7 @@
 - Volvo EX40 is now a managed Hemma Studio tile in the room layout, using the battery sensor as its compact car/sensor tile and opening the full vehicle control popup on tap.
 - The vehicle tile exposes its sensor and control mappings in the Studio's advanced settings, and missing lock entities now fall back to a safe icon instead of rendering a template error.
 - Lock tiles now guard their icon-state template when Home Assistant has not populated the lock entity yet, preventing the red `ButtonCardJSTemplateError` placeholder during dashboard startup.
+- The vehicle popup is wider so security and charging states remain readable, while the car and battery accent change by charge level; charging adds an animated battery bar and a visible lightning indicator on the tile and in the popup.
 
 ### Today family photos
 

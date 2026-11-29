@@ -2883,15 +2883,23 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
   `;
   const VEHICLE_CSS = `
     :host { display:block; color:var(--primary-text-color); font-family:inherit; }
-    .vehicle { box-sizing:border-box; display:flex; flex-direction:column; gap:13px; padding:22px; min-height:0; }
+    .vehicle { box-sizing:border-box; display:flex; flex-direction:column; gap:13px; padding:22px; min-height:0; --vehicle-accent:var(--hemma-color-teal,#00c3d0); --vehicle-accent-soft:rgba(0,195,208,.16); }
+    .vehicle.battery-low { --vehicle-accent:var(--hemma-color-red,#ff453a); --vehicle-accent-soft:rgba(255,69,58,.18); }
+    .vehicle.battery-mid { --vehicle-accent:var(--hemma-color-yellow,#ffd60a); --vehicle-accent-soft:rgba(255,214,10,.18); }
+    .vehicle.battery-high { --vehicle-accent:var(--hemma-color-green,#30d158); --vehicle-accent-soft:rgba(48,209,88,.18); }
+    .vehicle.charging { --vehicle-accent:var(--hemma-color-green,#30d158); --vehicle-accent-soft:rgba(48,209,88,.22); }
     .vhead { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
     .vhead-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
     .vhead b { font-size:27px; line-height:1.05; letter-spacing:-.04em; }
     .vhead span { color:var(--secondary-text-color); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .vhead ha-icon { flex:none; color:var(--hemma-color-teal,#00c3d0); --mdc-icon-size:27px; }
     .vhero { display:grid; grid-template-columns:92px minmax(0,1fr) auto; align-items:center; gap:14px; padding:14px; border-radius:22px; background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.045)); border:1px solid rgba(255,255,255,.12); }
-    .vcar { width:92px; height:64px; display:grid; place-items:center; border-radius:18px; background:rgba(255,255,255,.08); color:rgba(225,235,242,.94); }
+    .vcar { position:relative; width:92px; height:64px; display:grid; place-items:center; border-radius:18px; background:var(--vehicle-accent-soft); color:var(--vehicle-accent); transition:color .25s ease, background .25s ease, box-shadow .25s ease; }
     .vcar ha-icon { --mdc-icon-size:68px; }
+    .vcar ha-icon { color:inherit; }
+    .vcharge { position:absolute; right:6px; bottom:5px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; color:#07110a; background:var(--vehicle-accent); box-shadow:0 0 0 3px rgba(7,17,10,.28), 0 0 16px rgba(48,209,88,.42); }
+    .vcharge[hidden] { display:none; }
+    .vcharge ha-icon { --mdc-icon-size:15px; }
     .vrange { min-width:0; display:flex; flex-direction:column; gap:2px; }
     .vrange b { font-size:39px; line-height:1; letter-spacing:-.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .vrange small { color:var(--secondary-text-color); font-size:12px; }
@@ -2901,14 +2909,17 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .vconn.good i { background:var(--hemma-color-green,#30d158); box-shadow:0 0 0 3px rgba(48,209,88,.12); }
     .vbattery { display:flex; flex-direction:column; gap:7px; }
     .vbat-label { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-    .vbat-label b { font-size:24px; line-height:1; }
+    .vbat-label b { font-size:24px; line-height:1; color:var(--vehicle-accent); transition:color .25s ease; }
     .vbat-label span { color:var(--secondary-text-color); font-size:12px; }
     .vbar { height:10px; border-radius:999px; background:rgba(255,255,255,.13); overflow:hidden; }
-    .vbar i { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--hemma-color-blue,#168aff),var(--hemma-color-ice,#3cd3fe)); transition:width .35s ease; }
+    .vbar i { display:block; width:0; height:100%; border-radius:inherit; background:var(--vehicle-accent); transition:width .35s ease,background .25s ease; }
+    .vbar.charging i { background:repeating-linear-gradient(115deg,var(--hemma-color-green,#30d158) 0 14px,#8df0a6 14px 23px); background-size:46px 100%; animation:hemmaVehicleCharge 1.1s linear infinite; }
+    @keyframes hemmaVehicleCharge { to { background-position:46px 0; } }
     .vstats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
     .vstat { min-width:0; display:flex; flex-direction:column; gap:4px; padding:10px 11px; border-radius:15px; background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.10); }
     .vstat small { color:var(--secondary-text-color); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .vstat b { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vstat b { font-size:13px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+    .vstat[data-stat="charging"].charging b { color:var(--hemma-color-green,#30d158); }
     .vstatus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .vchip { min-width:0; display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:15px; background:rgba(48,209,88,.08); border:1px solid rgba(48,209,88,.25); }
     .vchip ha-icon { flex:none; --mdc-icon-size:17px; color:var(--hemma-color-green,#30d158); }
@@ -2956,11 +2967,11 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       this._built = true;
       this.shadowRoot.innerHTML = `<style>${VEHICLE_CSS}</style><div class="vehicle">
         <div class="vhead"><div class="vhead-copy"><b class="vtitle"></b><span class="vlocation"></span></div><ha-icon icon="mdi:car-electric"></ha-icon></div>
-        <div class="vhero"><div class="vcar"><ha-icon icon="mdi:car-electric"></ha-icon></div><div class="vrange"><b data-k="range">—</b><small>Autonomia</small></div><div class="vconn"><i></i><span data-k="connection">—</span></div></div>
+        <div class="vhero"><div class="vcar"><ha-icon icon="mdi:car-electric"></ha-icon><span class="vcharge" hidden><ha-icon icon="mdi:flash"></ha-icon></span></div><div class="vrange"><b data-k="range">—</b><small>Autonomia</small></div><div class="vconn"><i></i><span data-k="connection">—</span></div></div>
         <div class="vbattery"><div class="vbat-label"><b data-k="battery">—</b><span>Bateria</span></div><div class="vbar"><i></i></div></div>
         <div class="vstats">
           <div class="vstat"><small>Odômetro</small><b data-k="odometer">—</b></div>
-          <div class="vstat"><small>Carregamento</small><b data-k="charging">—</b></div>
+          <div class="vstat" data-stat="charging"><small>Carregamento</small><b data-k="charging">—</b></div>
           <div class="vstat"><small>Segurança</small><b data-k="lock">—</b></div>
           <div class="vstat"><small>Capacidade</small><b data-k="capacity">—</b></div>
           <div class="vstat"><small>Potência</small><b data-k="power">—</b></div>
@@ -3007,6 +3018,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       const capacity = this._num('entity_battery_capacity');
       const power = this._num('entity_charge_power');
       const chargeTime = this._num('entity_charge_time');
+      const chargingRaw = this._norm(this._raw('entity_charging_state'));
+      const isCharging = chargingRaw.includes('charg') || chargingRaw.includes('carreg') || ['active', 'on', 'in_progress'].includes(chargingRaw);
       const connection = this._map('entity_connection', { connected: 'Conectado', on: 'Conectado', available: 'Disponível', disconnected: 'Desconectado', off: 'Desconectado', fault: 'Falha' }, 'Sem comunicação');
       const vehicleConnection = this._map('entity_vehicle_connection', { connected: 'Conectado', on: 'Conectado', available: 'Disponível', car_in_use: 'Em uso', no_internet: 'Sem internet', power_saving_mode: 'Economia de energia', disconnected: 'Desconectado' }, '—');
       const charging = this._map('entity_charging_state', { charging: 'Carregando', discharging: 'Descargando', done: 'Completo', complete: 'Completo', scheduled: 'Agendado', idle: 'Parado', error: 'Erro' }, 'Indisponível');
@@ -3019,6 +3032,15 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       const doorsText = doors.list.length ? (doors.active.length ? `${doors.active.length} aberta${doors.active.length === 1 ? '' : 's'}` : 'Fechadas') : 'Sem leitura';
       const windowsText = windows.list.length ? (windows.active.length ? `${windows.active.length} aberto${windows.active.length === 1 ? '' : 's'}` : 'Fechados') : 'Sem leitura';
       const name = this._config.name || `${this._config.make || 'Volvo'} ${this._config.model || 'EX40'}`;
+      const tone = battery == null ? 'battery-unknown' : battery <= 20 ? 'battery-low' : battery <= 70 ? 'battery-mid' : 'battery-high';
+      const vehicle = root.querySelector('.vehicle');
+      if (vehicle) {
+        vehicle.classList.remove('battery-unknown', 'battery-low', 'battery-mid', 'battery-high', 'charging');
+        vehicle.classList.add(tone);
+        if (isCharging) vehicle.classList.add('charging');
+      }
+      const chargeGlyph = root.querySelector('.vcharge');
+      if (chargeGlyph) chargeGlyph.hidden = !isCharging;
       root.querySelector('.vtitle').textContent = name;
       root.querySelector('.vlocation').textContent = this._config.location || 'Garagem · Externo Frente';
       set('battery', battery == null ? '—' : `${this._fmt(battery)}%`);
@@ -3036,6 +3058,10 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       set('alerts', alertText);
       const bar = root.querySelector('.vbar i');
       if (bar) bar.style.width = `${Math.max(0, Math.min(100, battery == null ? 0 : battery))}%`;
+      const barTrack = root.querySelector('.vbar');
+      if (barTrack) barTrack.classList.toggle('charging', isCharging);
+      const chargingStat = root.querySelector('[data-stat="charging"]');
+      if (chargingStat) chargingStat.classList.toggle('charging', isCharging);
       const conn = root.querySelector('.vconn');
       if (conn) conn.classList.toggle('good', ['Conectado', 'Disponível'].includes(connection));
       const tones = { doors: doors.active.length, windows: windows.active.length, alerts: alertCount, vehicle: ['Conectado', 'Disponível'].includes(vehicleConnection) ? 0 : 1 };

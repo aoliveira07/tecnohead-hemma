@@ -84,6 +84,57 @@ hemma_vehicle:
   show_icon: false
   show_entity_picture: true
 
+  # The room tile keeps the car silhouette, but adds a small charging glyph
+  # and uses the battery level as its accent so the vehicle is readable at a
+  # glance without opening the detailed popup.
+  styles:
+    card:
+      - --hemma-vehicle-battery-color: |
+          [[[ 
+            const n = Number(states[variables.entity_battery]?.state);
+            if (!Number.isFinite(n)) return 'var(--hemma-color-teal, #00C3D0)';
+            if (n <= 20) return 'var(--hemma-color-red, #FF453A)';
+            if (n <= 70) return 'var(--hemma-color-yellow, #FFD60A)';
+            return 'var(--hemma-color-green, #30D158)';
+          ]]]
+      - --hemma-vehicle-battery-bg: |
+          [[[ 
+            const n = Number(states[variables.entity_battery]?.state);
+            if (!Number.isFinite(n)) return 'rgba(0, 195, 208, .20)';
+            if (n <= 20) return 'rgba(255, 69, 58, .22)';
+            if (n <= 70) return 'rgba(255, 214, 10, .22)';
+            return 'rgba(48, 209, 88, .22)';
+          ]]]
+      - --hemma-icon-color-current: var(--hemma-vehicle-battery-color)
+      - --hemma-icon-inactive-color: var(--hemma-vehicle-battery-color)
+      - --hemma-icon-circle-bg: var(--hemma-vehicle-battery-bg)
+      - --hemma-vehicle-charge-indicator: |
+          [[[ 
+            const s = String(states[variables.entity_charging_state]?.state || '').toLowerCase();
+            return s.includes('charg') || s.includes('carreg') || ['active', 'on', 'in_progress'].includes(s) ? 'block' : 'none';
+          ]]]
+      - --hemma-vehicle-charge-color: var(--hemma-color-green, #30D158)
+    icon:
+      - color: var(--hemma-vehicle-battery-color) !important
+
+  extra_styles: |
+    #img-cell::after {
+      content: "";
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      z-index: 2;
+      display: var(--hemma-vehicle-charge-indicator, none);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--hemma-vehicle-charge-color, #30D158);
+      -webkit-mask: url('/hemma_assets/icons/car-charging.svg') center / 72% 72% no-repeat;
+      mask: url('/hemma_assets/icons/car-charging.svg') center / 72% 72% no-repeat;
+      box-shadow: 0 0 0 3px var(--hemma-icon-circle-bg, rgba(0,0,0,.2));
+      pointer-events: none;
+    }
+
   tap_action:
     haptic: light
     action: |
@@ -92,7 +143,7 @@ hemma_vehicle:
       title: ''
       dismissable: true
       close: false
-      style: '--popup-min-width: 520px; --popup-max-width: 520px; --popup-min-width-narrow: min(100vw - 24px, 520px); --hemma-popup-radius: 32px;'
+      style: '--popup-min-width: 680px; --popup-max-width: 680px; --popup-min-width-narrow: min(100vw - 24px, 680px); --hemma-popup-radius: 32px;'
       content:
         type: custom:hemma-vehicle-panel
         entity: '[[[ return variables.entity_battery || entity?.entity_id || null; ]]]'
