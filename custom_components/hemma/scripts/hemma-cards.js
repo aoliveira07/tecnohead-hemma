@@ -7798,9 +7798,14 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       el.className = 'feed';
       const direct = directLive(hass, id, true);
       if (direct) {
+        // go2rtc is isolated in an iframe. Its WebRTC video element is not
+        // visible to the parent document, so the normal HA <video> readiness
+        // probe can never reveal this feed.
+        el.dataset.hemmaDirectLive = '1';
+        direct.addEventListener('load', () => el.classList.add('on'), { once: true });
         el.appendChild(direct);
         void quiet;
-        return { el, card: direct };
+        return { el, card: direct, direct: true };
       }
       for (let i = 0; i < 100 && !window.loadCardHelpers; i++) await new Promise((r) => setTimeout(r, 50));
       let helpers = null;
@@ -8306,6 +8311,12 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       if (this._feedTok !== tok) return;
       box.appendChild(f.el);
       this._feed = f;
+      if (f.direct) {
+        f.el.classList.add('on');
+        box.classList.add('live');
+        this._paint();
+        return;
+      }
       const t0 = Date.now();
       const watch = () => {
         if (this._feedTok !== tok) return;
@@ -8487,6 +8498,12 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       this._feed = f;
       (window._hemmaCamLive = window._hemmaCamLive || {})[id] = true;
       big.insertBefore(f.el, big.querySelector('.sh'));
+      if (f.direct) {
+        f.el.classList.add('on');
+        big.classList.add('live');
+        this._paint();
+        return;
+      }
       const t0 = Date.now();
       const watch = () => {
         if (this._tok !== tok) return;

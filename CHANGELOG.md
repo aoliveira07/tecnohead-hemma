@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.31
+
+### Camera live feed and complete room lights
+
+- Reveal the local go2rtc iframe as a live feed in camera pages and popups instead of leaving the Home Assistant snapshot visible over it.
+- Build room light sections from every light entity in the room, including lights that are currently off, while preserving the configured order.
+- Expand active light groups to their physical members for the house summary and active-light filter.
+
 ## 2.5.30
 
 ### TV remote gesture isolation

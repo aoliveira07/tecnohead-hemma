@@ -1688,6 +1688,35 @@ window.hemmaMenuGlass = {
     return cards;
   };
 
+  // The active-light summary and filter need the physical light members, not
+  // a group entity's state. A group can be on while its members briefly
+  // report their previous state, so an active group also activates every leaf
+  // member for the filter.
+  window.hemmaLightOnIds = function (st) {
+    st = st || {};
+    var groups = {}, on = {};
+    Object.keys(st).forEach(function (id) {
+      if (id.indexOf('light.') !== 0) return;
+      var kids = st[id] && st[id].attributes && st[id].attributes.entity_id;
+      if (Array.isArray(kids) && kids.length) groups[id] = kids;
+    });
+    var leaves = function (id, seen) {
+      if (!id || id.indexOf('light.') !== 0) return;
+      seen = seen || {};
+      if (seen[id]) return;
+      seen[id] = true;
+      var kids = groups[id];
+      if (Array.isArray(kids) && kids.length) { kids.forEach(function (k) { leaves(k, seen); }); return; }
+      on[id] = true;
+    };
+    Object.keys(st).forEach(function (id) {
+      if (id.indexOf('light.') !== 0) return;
+      if (String((st[id] && st[id].state) || '').toLowerCase() !== 'on') return;
+      leaves(id, {});
+    });
+    return on;
+  };
+
   // A tile that takes any entity (Entity Actions) files under its entity's kind; 'by_entity' in the table above.
   window.hemmaEntityCategory = function (id) {
     return ({
@@ -4219,7 +4248,14 @@ window.hemmaMenuGlass = {
       if (explicit) return explicit;
       if (favs) rooms.unshift({ name: _hemmaT('mobile.favorites', 'Favorites'), cards: favs, fav: true });
       if (k !== 'lights') return rooms;
-      return rooms.map((r) => ({ name: r.name, cards: this._expandLights(r.name, r.cards) }));
+      return rooms.map((r) => {
+        const configured = r.cards || [];
+        const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
+        const full = window.hemmaHome && this._hass
+          ? window.hemmaHome.roomCards(this._hass, r.name, 'lights', slots)
+          : [];
+        return { name: r.name, cards: full.length ? full : this._expandLights(r.name, configured), fav: r.fav };
+      });
     }
 
     _expandLights(room, list) {
@@ -4559,10 +4595,10 @@ window.hemmaMenuGlass = {
 
     _catActiveIds(k) {
       const states = (this._hass && this._hass.states) || {};
+      if (k === 'lights' && window.hemmaLightOnIds) return new Set(Object.keys(window.hemmaLightOnIds(states)));
       const ids = new Set();
       Object.keys(states).forEach((id) => {
         const state = String((states[id] && states[id].state) || '').toLowerCase();
-        if (k === 'lights' && id.indexOf('light.') === 0 && state === 'on') ids.add(id);
         if (k === 'climate' && id.indexOf('climate.') === 0 && state && !['off', 'unknown', 'unavailable', 'none'].includes(state)) ids.add(id);
       });
       return ids;
@@ -4699,8 +4735,16 @@ window.hemmaMenuGlass = {
       let n = 0;
       try { n = window._hemmaSC ? window._hemmaSC.list(this._hass.states, this._hass, Object.assign({}, this._scenePick, { room: sec.name })).length : 0; } catch (_) { n = 0; }
       if (n) out.push({ scenes: true, room: sec.name, name: _hemmaT('nav.scenes', 'Scenes') });
-      // Lights lists every light in the room, as the Lights page does, not the room's one group tile.
-      if (buckets.has('lights')) buckets.set('lights', this._expandLights(sec.name, buckets.get('lights')));
+      // Lights lists every light in the room, including lamps that are off;
+      // the configured row is only the preferred order, not a membership filter.
+      if (buckets.has('lights')) {
+        const configured = buckets.get('lights');
+        const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
+        const full = window.hemmaHome && this._hass
+          ? window.hemmaHome.roomCards(this._hass, sec.name, 'lights', slots)
+          : [];
+        buckets.set('lights', full.length ? full : this._expandLights(sec.name, configured));
+      }
       ORDER.forEach((k) => { if (buckets.has(k)) out.push({ name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true }); });
       return out;
     }
@@ -6794,11 +6838,13 @@ window.hemmaMenuGlass = {
       if (!s || !hass) return;
       const states = hass.states || {};
       let lights = 0, climate = 0;
+      const onLights = window.hemmaLightOnIds ? window.hemmaLightOnIds(states) : null;
       Object.keys(states).forEach((id) => {
         const state = String((states[id] && states[id].state) || '').toLowerCase();
-        if (id.indexOf('light.') === 0 && state === 'on') lights++;
+        if (!onLights && id.indexOf('light.') === 0 && state === 'on') lights++;
         if (id.indexOf('climate.') === 0 && state && !['off', 'unknown', 'unavailable', 'none'].includes(state)) climate++;
       });
+      if (onLights) lights = Object.keys(onLights).length;
       const hour = new Date().getHours();
       const greeting = hour < 12 ? _hemmaT('greeting.morning', 'Good morning')
         : hour < 18 ? _hemmaT('greeting.afternoon', 'Good afternoon') : _hemmaT('greeting.evening', 'Good evening');
@@ -16108,6 +16154,7 @@ window.hemmaMenuGlass = {
     var room = model.rooms.filter(function (r) { return r.key === key; })[0];
     var seen = {}, used = {}, out = [];
     var devs = hass.devices || {};
+    var lights = cat === 'lights';
     var fits = function (id) {
       if (cat !== 'energy') return true;
       var a = st[id] && st[id].attributes;
@@ -16117,17 +16164,37 @@ window.hemmaMenuGlass = {
       var e = ents[id] || {}, dev = e.device_id || id, d = devs[e.device_id] || {};
       // One lock reached through two integrations is two devices with the same name.
       var twin = e.device_id ? (d.name_by_user || d.name || '') + '|' + id.split('.')[0] : null;
-      if (!st[id] || seen[id] || !fits(id) || (!chosen && (used[dev] || (twin && used[twin])))) return;
-      seen[id] = used[dev] = true;
-      if (twin) used[twin] = true;
+      // Lights are individual touch targets. A single HA device can expose
+      // several lamps, and the off state must never remove a lamp from the
+      // room or collapse it into the first lamp of that device.
+      if (!st[id] || seen[id] || !fits(id) || (!chosen && !lights && (used[dev] || (twin && used[twin])))) return;
+      seen[id] = true;
+      if (!lights) {
+        used[dev] = true;
+        if (twin) used[twin] = true;
+      }
       out.push(tileFor(hass, id));
     };
-    (slotIds || []).forEach(function (id) {
+    var addLight = function (id, chosen, stack) {
+      if (!id || id.indexOf('.') < 0) return;
       var kids = st[id] && st[id].attributes && st[id].attributes.entity_id;
-      if (Array.isArray(kids) && kids.length && id.indexOf('light.') === 0) kids.forEach(function (k) { add(k, true); }); else add(id, true);
+      if (lights && id.indexOf('light.') === 0 && Array.isArray(kids) && kids.length) {
+        stack = stack || {};
+        if (stack[id]) return;
+        stack[id] = true;
+        kids.forEach(function (k) { addLight(k, true, stack); });
+        delete stack[id];
+        return;
+      }
+      add(id, chosen);
+    };
+    (slotIds || []).forEach(function (id) {
+      if (lights) addLight(id, true); else add(id, true);
     });
     if (room && room.devices[cat]) Object.keys(room.devices[cat]).forEach(function (dev) {
-      var list = room.devices[cat][dev].filter(fits), pick = list.filter(function (id) { return TILE[id.split('.')[0]]; })[0] || list[0];
+      var list = room.devices[cat][dev].filter(fits);
+      if (lights) { list.forEach(function (id) { addLight(id, false); }); return; }
+      var pick = list.filter(function (id) { return TILE[id.split('.')[0]]; })[0] || list[0];
       if (!pick) return;
       if (!list.some(function (id) { return seen[id]; })) add(pick);
     });

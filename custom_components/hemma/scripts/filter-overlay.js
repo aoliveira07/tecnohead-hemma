@@ -1165,8 +1165,17 @@
           } else if (pending.name && pending.name !== 'Favorites') {
             let cards = (hsr._config?.cards || []).filter(
               (c) => _cardCategory(c) === this._config.filter_category);
-            if (this._config.filter_category === 'lights' && window.hemmaExpandLights)
-              cards = window.hemmaExpandLights(this._hass?.states || {}, pending.name, cards);
+            if (this._config.filter_category === 'lights') {
+              const slots = cards.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
+              const full = window.hemmaHome && this._hass
+                ? window.hemmaHome.roomCards(this._hass, pending.name, 'lights', slots)
+                : [];
+              cards = full.length
+                ? full
+                : window.hemmaExpandLights
+                  ? window.hemmaExpandLights(this._hass?.states || {}, pending.name, cards)
+                  : cards;
+            }
             if (cards.length) rooms.push({ ...pending, cards });
           }
           pending = null;
@@ -1254,8 +1263,17 @@
             if (!buckets.has(key)) buckets.set(key, []);
             buckets.get(key).push(c);
           }
-          if (buckets.has('lights') && window.hemmaExpandLights) {
-            buckets.set('lights', window.hemmaExpandLights(this._hass?.states || {}, roomMode, buckets.get('lights')));
+          if (buckets.has('lights')) {
+            const configured = buckets.get('lights');
+            const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
+            const full = window.hemmaHome && this._hass
+              ? window.hemmaHome.roomCards(this._hass, roomMode, 'lights', slots)
+              : [];
+            buckets.set('lights', full.length
+              ? full
+              : window.hemmaExpandLights
+                ? window.hemmaExpandLights(this._hass?.states || {}, roomMode, configured)
+                : configured);
           }
           const keys = ROOM_SECTION_ORDER.filter((k) => buckets.has(k));
           if (buckets.has(ROOM_SECTION_OTHER)) keys.push(ROOM_SECTION_OTHER);
