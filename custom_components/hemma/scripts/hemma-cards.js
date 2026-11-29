@@ -8657,6 +8657,14 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
   const HOMEKIT_KEYS = Object.assign(RK('arrow_up', 'arrow_down', 'arrow_left', 'arrow_right', 'select', 'back', 'exit'), {
     skip_backward: 'rewind', skip_forward: 'fast_forward', information: 'information'
   });
+  // The HomeKit TV blueprint used by this installation does not consume
+  // remote.send_command. It calls media_player.play_media with these exact
+  // send_key values. The live blueprint inputs are read below; this map keeps
+  // the remote usable while that first read is in flight or if HA is offline.
+  const HOMEKIT_BLUEPRINT_KEYS = {
+    up: 'KEY_UP+KEY_CHUP', down: 'KEY_DOWN+KEY_CHDOWN', right: 'KEY_RIGHT', left: 'KEY_LEFT',
+    select: 'KEY_ENTER', back: 'KEY_RETURN', information: 'KEY_HOME', playpause: 'KEY_PLAY'
+  };
   const REMOTE_KEYS = {
     apple_tv: { back: 'menu', home_hold: 'home_hold', skip_backward: 'skip_backward', skip_forward: 'skip_forward' },
     roku: { home_hold: 'home' },
@@ -9231,6 +9239,46 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const same = Object.keys(S).filter((id) => id.indexOf('remote.') === 0 && S[id].state !== 'unavailable');
       return (dev && same.find((id) => (ents[id] || {}).device_id === dev)) || same.find((id) => id === 'remote.' + String(mp).split('.')[1]) || null;
     }
+    // Resolve the action payloads from the same blueprint-backed automation
+    // that controls the TV. This keeps Hemma aligned if a TV's blueprint is
+    // changed later instead of maintaining a second, drifting command table.
+    _blueprintKeysFor(mp) {
+      const fallback = () => Object.assign({}, HOMEKIT_BLUEPRINT_KEYS);
+      if (!mp || !this._hass || !this._hass.callApi) return Promise.resolve(fallback());
+      this._bpKeys = this._bpKeys || {};
+      this._bpPending = this._bpPending || {};
+      if (this._bpKeys[mp]) return Promise.resolve(this._bpKeys[mp]);
+      if (this._bpPending[mp]) return this._bpPending[mp];
+      const S = this._hass.states || {}, fields = {
+        up: 'up_action', down: 'down_action', right: 'right_action', left: 'left_action',
+        select: 'select_action', back: 'back_action', information: 'information_action', playpause: 'playpause_action'
+      };
+      const keyFrom = (value) => {
+        const list = Array.isArray(value) ? value : [value];
+        for (const action of list) {
+          const media = action && action.data && action.data.media;
+          if (media && media.media_content_type === 'send_key' && media.media_content_id) return String(media.media_content_id);
+          if (action && action.service_data && action.service_data.media) {
+            const m = action.service_data.media;
+            if (m.media_content_type === 'send_key' && m.media_content_id) return String(m.media_content_id);
+          }
+        }
+        return '';
+      };
+      const ids = Object.keys(S).filter((id) => id.indexOf('automation.') === 0 && S[id].attributes && S[id].attributes.id);
+      const p = Promise.all(ids.map((id) => {
+        const aid = encodeURIComponent(String(S[id].attributes.id));
+        return this._hass.callApi('GET', `config/automation/config/${aid}`).then((cfg) => cfg && cfg.use_blueprint && cfg.use_blueprint.input && cfg.use_blueprint.input.input_entity === mp ? cfg.use_blueprint.input : null).catch(() => null);
+      })).then((inputs) => {
+        const input = inputs.find(Boolean), out = fallback();
+        if (input) Object.keys(fields).forEach((key) => { const value = keyFrom(input[fields[key]]); if (value) out[key] = value; });
+        this._bpKeys[mp] = out;
+        delete this._bpPending[mp];
+        return out;
+      }).catch(() => { const out = fallback(); this._bpKeys[mp] = out; delete this._bpPending[mp]; return out; });
+      this._bpPending[mp] = p;
+      return p;
+    }
     _tv() { const s = this._st(), a = (s && s.attributes) || {}; return a.device_class === 'tv' || /(^|_)(tv|apple_tv|shield)/.test(this._config.entity) || (a.source_list || []).length >= 3; }
     _mode(s) {
       if (this._config.kind === 'plex') return s && ['playing', 'paused', 'buffering'].includes(s.state) ? 'plex' : 'gone';
@@ -9313,10 +9361,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         body = `<div class="art cover"></div><div class="trk"><b></b><span></span></div><div class="det"></div>`;
       } else if (mode === 'tv') {
         bare = true;
-        const list = f(MF.SOURCE) ? this._sources() : [];
-        body = (f(MF.ON) || f(MF.OFF) ? `<button type="button" class="pw" aria-label="${esc(T('media.power', 'Power'))}">${MD_I.power}</button>` : '')
-          + (list.length ? `<div class="wheel"><div class="pad"></div>${list.map((x) => `<button type="button" data-src="${esc(x)}">${esc(x)}</button>`).join('')}<div class="pad"></div></div>` : '');
-        if (!body) { bare = false; body = `<div class="none">${esc(T('media.nothing_playing', 'Nothing playing'))}</div>`; }
+        // TV tiles open into the one fixed remote below. Do not leave the old
+        // picker/power control underneath it, where it looks like a second remote.
+        body = '';
       } else if (mode === 'quiet') {
         body = `<div class="art ph"><i style="--i:url(&quot;${MD_NOTE}&quot;)"></i></div><div class="trk quiet"><b>${esc(T('media.not_playing', 'Not Playing'))}</b></div>`
           + this._transport()
@@ -9386,7 +9433,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     }
     _remotePage() {
       return `<div class="rpage${document.documentElement.classList.contains('hemma-hv') ? ' hv' : ''}" data-hemma-nodismiss><div class="rtop"><button type="button" class="rcb rclose gl" aria-label="${esc(T('ui.back', 'Back'))}">${RM_I.chev}</button>`
-        + `<button type="button" class="rdev gl" data-notip><span class="rtv">${RM_I.atv}</span><b></b><em><svg viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 1.4 6.6 6.5l-5 5.1"/></svg></em></button><button type="button" class="rcb rpow gl" aria-label="${esc(T('media.power', 'Power'))}">${MD_I.power}</button></div>`
+        + `<div class="rdev gl" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rtv">${RM_I.atv}</span><b></b></div><button type="button" class="rcb rpow gl" aria-label="${esc(T('media.power', 'Power'))}">${MD_I.power}</button></div>`
         + `<div class="rinputs" aria-label="${esc(T('media.inputs', 'Inputs'))}"></div><div class="rlist"></div><div class="rpad" tabindex="0" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rglow"></span><span class="rhint">${esc(T('media.remote_hint', 'Swipe to move · tap to select'))}</span>`
         + `<span class="rring"><i class="rq"></i>${['au', 'ar', 'ad', 'al'].map((c) => `<b class="ra ${c}"><svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>`).join('')}<span class="rok gl"></span></span>`
         + `<button type="button" class="rsk rskb" data-notip aria-label="${esc(T('media.back_10', 'Back 10 seconds'))}">${MD_I.b10n}</button><button type="button" class="rsk rskf" data-notip aria-label="${esc(T('media.forward_10', 'Forward 10 seconds'))}">${MD_I.f10n}</button></div>`
@@ -9400,13 +9447,23 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const page = root.querySelector('.rpage');
       if (!page) return;
       const wrap = root.querySelector('.wrap');
-      this._rmp = this._rmp || this._config.entity;
-      const players = () => Object.keys(this._hass.states).filter((id) => id.indexOf('media_player.') === 0 && this._remoteFor(id) && (id === this._rmp || !this._rmDev(id).pod));
+      // A TV card owns one remote. Never carry a previously selected player
+      // into the next render or expose a second remote selector in the header.
+      this._rmp = this._config.entity;
+      this._blueprintKeysFor(this._rmp);
       const plat = () => {
         const ent = (this._hass.entities || {})[this._rid] || {};
         return ent.platform || (/^remote\.tv_/i.test(this._rid || '') ? 'homekit' : '');
       };
-      const send = (cmd, hold) => this._rid && this._hass.callService('remote', 'send_command', Object.assign({ entity_id: this._rid, command: (REMOTE_KEYS[plat()] || {})[cmd] || cmd }, hold && plat() === 'apple_tv' ? { hold_secs: 1 } : {})).catch(() => {});
+      const send = (cmd, hold) => {
+        const blueprint = this._bpKeys && this._bpKeys[this._rmp], isBlueprintTv = !!blueprint || /^media_player\.tv_/i.test(this._rmp || '');
+        if (isBlueprintTv) {
+          const key = (blueprint || HOMEKIT_BLUEPRINT_KEYS)[cmd];
+          if (!key) return Promise.resolve();
+          return this._hass.callService('media_player', 'play_media', { entity_id: this._rmp, media: { media_content_id: key, media_content_type: 'send_key', metadata: {} } }).catch(() => {});
+        }
+        return this._rid && this._hass.callService('remote', 'send_command', Object.assign({ entity_id: this._rid, command: (REMOTE_KEYS[plat()] || {})[cmd] || cmd }, hold && plat() === 'apple_tv' ? { hold_secs: 1 } : {})).catch(() => {});
+      };
       // A long press does what holding the Siri Remote's button does; the tap that would follow is then dropped.
       const holdable = (el, tap, hold) => {
         let t = 0, did = false;
@@ -9466,14 +9523,6 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         } else if ((REMOTE_KEYS[plat()] || {}).skip_backward) send(d < 0 ? 'skip_backward' : 'skip_forward');
       };
       ['rskb', 'rskf'].forEach((c, i) => { const b = page.querySelector('.' + c); b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.onclick = (e) => { e.stopPropagation(); skip(i ? 10 : -10); }; });
-      const dev = page.querySelector('.rdev');
-      dev.onclick = (e) => {
-        const list = players();
-        if (list.length < 2) return;
-        e.stopPropagation();
-        if (page.classList.contains('full')) return this._fullList(page, list);
-        capPick(dev, list.map((id) => { const d = this._rmDev(id); return [id, d.name, d.icon]; }), this._rmp, (id) => { this._rmp = id; this._rid = this._remoteFor(id); this._paintRemote(); }, page);
-      };
       // Each 36px of travel is one step, so a long swipe moves several; a short touch selects.
       const pad = page.querySelector('.rpad'), glow = pad.querySelector('.rglow');
       let g = null;
@@ -9641,7 +9690,6 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const d = this._rmDev(this._rmp), rtv = page.querySelector('.rdev .rtv');
       page.querySelector('.rdev b').textContent = d.name || this._name();
       if (rtv._ic !== d.icon) { rtv._ic = d.icon; rtv.innerHTML = d.icon; }
-      page.querySelector('.rdev').classList.toggle('many', Object.keys(this._hass.states).filter((id) => id.indexOf('media_player.') === 0 && this._remoteFor(id) && !this._rmDev(id).pod).length > 1);
       const inputs = page.querySelector('.rinputs'), sources = this._sourcesFor(this._rmp);
       if (inputs) {
         const key = sources.join('|');

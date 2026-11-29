@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.29
+
+### Blueprint TV remote
+
+- Removed the secondary TV picker/control underneath the remote and fixed each pop-up to its own TV.
+- Read each TV's Home Assistant blueprint automation and send its exact `media_player.play_media` `send_key` payloads for directional, select, back, information, and playback commands.
+- Kept the blueprint payload as a live source with a safe fallback, so future automation changes are reflected without a second command table.
+
 ## 2.5.28
 
 ### TV remote with inputs
