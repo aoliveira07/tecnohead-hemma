@@ -8,6 +8,11 @@
 
 ## Unreleased
 
+### Vacuum map panel
+
+- Added a native vacuum tile for Home Assistant vacuum entities, with the live map camera from Home Assistant shown inside the control popup.
+- The vacuum popup now uses a wider layout so the map and room controls remain readable on the kitchen panel.
+
 ### Volvo vehicle tile
 
 - Volvo EX40 is now a managed Hemma Studio tile in the room layout, using the battery sensor as its compact car/sensor tile and opening the full vehicle control popup on tap.

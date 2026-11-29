@@ -1489,6 +1489,8 @@
   "vacuum.deselect_all": "Deselect All",
   "vacuum.dock": "Dock",
   "vacuum.locate": "Locate",
+  "vacuum.map": "Map",
+  "vacuum.map_source": "Live from Home Assistant",
   "vacuum.mop": "Mop",
   "vacuum.mopping": "Mopping",
   "vacuum.pause": "Pause",

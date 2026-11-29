@@ -1309,6 +1309,8 @@
     "vacuum.deselect_all": "Desmarcar tudo",
     "vacuum.dock": "Base",
     "vacuum.locate": "Localizar",
+    "vacuum.map": "Mapa atual",
+    "vacuum.map_source": "Atualizado pelo Home Assistant",
     "vacuum.mop": "Esfregão",
     "vacuum.mopping": "Esfregar",
     "vacuum.pause": "Pausa",

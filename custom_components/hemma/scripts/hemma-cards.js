@@ -2665,6 +2665,14 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     try { return (h && h.formatEntityState && h.formatEntityState(st)) || s || ''; } catch (_) { return s || ''; }
   };
   const VAC_CSS = `
+    .vac .mapwrap { flex: none; align-self: stretch; width: 100%; margin: 4px 0 14px; border-radius: 22px; overflow: hidden; background: rgba(var(--hv-pd, 0,0,0),0.22); }
+    .vac .mapwrap[hidden] { display: none; }
+    .vac .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 13px 16px 9px; }
+    .vac .maphead b { min-width: 0; font-size: 15px; font-weight: 600; }
+    .vac .maphead span { min-width: 0; color: rgba(var(--hv-pk2, 235,235,245),0.58); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vac .mapfeed { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(0,0,0,0.32); --ha-card-border-radius: 0; --ha-card-background: transparent; --ha-card-box-shadow: none; --ha-card-border-width: 0; }
+    .vac .mapfeed > *, .vac .mapfeed ha-card { width: 100%; height: 100%; display: block; }
+    .vac .mapfeed ha-card { border-radius: 0; }
     .vac .play { flex: none; width: 92px; height: 92px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--hv-pd, 0,0,0),0.2); margin: 64px 0 30px; cursor: pointer; transition: background-color .25s ease; -webkit-tap-highlight-color: transparent; }
     .vac .capb { margin-top: auto; }
     .vac .play i { width: 34px; height: 34px; display: block; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; transition: background-color .25s ease; }
@@ -2696,7 +2704,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .picker .li.on .ck { background: var(--hemma-color-teal, #00C3D0); box-shadow: none; }
     .picker .li.on .ck::after { content: ""; width: 12px; height: 12px; background: #fff; -webkit-mask: url('${XI.check}') center / contain no-repeat; mask: url('${XI.check}') center / contain no-repeat; }
     /* Vacuum on an iPhone: the play button centered 340pt down, the mode wheel well below it, a wide Rooms capsule and room to spare above the corners. */
-    @media (max-width: 768px) { .vac .play { width: 112px; height: 112px; margin: 111px 0 84px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
+    @media (max-width: 768px) { .vac .maphead { padding-inline: 18px; } .vac .play { width: 112px; height: 112px; margin: 111px 0 84px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
       .vac .wheel { margin: 0; width: 188px; } .vac .capb { min-width: 268px; padding: 13px 28px; margin-bottom: 120px; gap: 2px; } .vac .capb b { font-size: 17px; } .vac .capb small { font-size: 17px; color: rgba(var(--hv-pk2, 235,235,245),0.75); max-width: 240px; } .vfoot { position: fixed; left: 84px; right: 84px; bottom: max(20px, env(safe-area-inset-bottom, 0px)); height: 52px; } }
     @media (min-width: 769px) and (pointer: coarse) { .vfoot { left: 76px; right: 76px; bottom: 13.5px; height: 52px; } }
   `;
@@ -2705,7 +2713,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     constructor() { super(); this.attachShadow({ mode: 'open' }); this._rooms = new Set(); this._areas = null; this._modes = null; }
     setConfig(c) { this._config = c || {}; this._built = false; }
     getCardSize() { return 8; }
-    set hass(h) { this._hass = h; if (!this._built) this._build(); else this._paint(); }
+    set hass(h) { this._hass = h; if (!this._built) this._build(); else { if (this._mapCard) this._mapCard.hass = h; this._paint(); this._syncMap(); } }
     hemmaHero() { const pw = this.shadowRoot.querySelector('.play'); return pw ? { el: pw, icon: pw.querySelector('i') } : null; }
     _st() { return this._hass.states[this._config.entity]; }
     _sf() { return Number(this._st().attributes.supported_features) || 0; }
@@ -2714,6 +2722,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       this._built = true;
       const root = this.shadowRoot, id = this._config.entity;
       root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${VAC_CSS}${BIG_CSS}</style><div class="wrap cover vac"><div class="hd"><b></b><span></span></div>`
+        + `<div class="mapwrap" hidden><div class="maphead"><b></b><span></span></div><div class="mapfeed"></div></div>`
         + `<button type="button" class="play"><i></i></button><div class="wheel" hidden></div>`
         + `<button type="button" class="capb" hidden><b></b><small></small></button>`
         + `<button type="button" class="corner open dock" aria-label="${esc(T('vacuum.send_to_dock', 'Send to Dock'))}"><i style="--i:url('${esc(iconUrl('vacuum-charge'))}')"></i></button>`
@@ -2752,6 +2761,40 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       this._loadAreas();
       this._loadModes();
       this._paint();
+      this._syncMap();
+    }
+    _mapId() {
+      const configured = String(this._config.map_entity || '').trim();
+      const objectId = String(this._config.entity || '').replace(/^vacuum\./, '');
+      const candidates = [configured, `camera.${objectId}_map`, `camera.${objectId}_map_data`, `camera.${objectId}_wifi_map_1`].filter(Boolean);
+      return candidates.find((id) => {
+        const st = this._hass.states[id];
+        return st && !['unavailable', 'unknown'].includes(String(st.state || '').toLowerCase());
+      }) || null;
+    }
+    _syncMap() {
+      const root = this.shadowRoot, box = root.querySelector('.mapwrap');
+      if (!box || !this._hass) return;
+      const id = this._mapId();
+      box.hidden = !id;
+      if (!id) return;
+      root.querySelector('.maphead b').textContent = T('vacuum.map', 'Map');
+      root.querySelector('.maphead span').textContent = T('vacuum.map_source', 'Live from Home Assistant');
+      const feed = root.querySelector('.mapfeed');
+      if (id === this._mapEntity && this._mapCard) { this._mapCard.hass = this._hass; return; }
+      this._mapEntity = id;
+      this._mapCard = null;
+      feed.innerHTML = '';
+      (async () => {
+        let helpers = null;
+        for (let i = 0; i < 100 && !window.loadCardHelpers; i++) await new Promise((r) => setTimeout(r, 50));
+        try { helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null; } catch (_) {}
+        if (!helpers || this._mapEntity !== id || !feed.isConnected) return;
+        const card = helpers.createCardElement({ type: 'picture-entity', entity: id, camera_view: 'auto', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' } });
+        card.hass = this._hass;
+        this._mapCard = card;
+        feed.appendChild(card);
+      })();
     }
     async _reg() {
       if (!this._regP) this._regP = this._hass.callWS({ type: 'config/entity_registry/get', entity_id: this._config.entity }).catch(() => null);
