@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.19
+
+### Volvo vehicle popup width
+
+- Preserve the vehicle popup's configured wide layout instead of replacing it with Hemma's generic compact panel width, keeping security and charging values readable.
+
 ## Unreleased
 
 ### Volvo vehicle tile

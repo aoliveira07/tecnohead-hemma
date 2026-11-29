@@ -10790,7 +10790,10 @@ window.hemmaMenuGlass = {
     _dynamicCss(cfg) {
       var out = ':host {\n' + (cfg.style || '') + '\n}\n';
       var ty = cfg.content && cfg.content.type;
-      if (/^custom:hemma-[a-z-]+-panel$/.test(ty || ''))
+      // Vehicle popups carry an explicit wide layout in their card config.
+      // Keep the compact 340/376px fallback for the other Hemma panels, but
+      // do not let it overwrite the vehicle's readable security/charging grid.
+      if (/^custom:hemma-[a-z-]+-panel$/.test(ty || '') && ty !== 'custom:hemma-vehicle-panel')
         out += '@media (min-width: 769px) { :host { --popup-min-width: 340px; --popup-max-width: 340px; --hemma-panel-h: min(600px, calc(100svh - 64px)); } }\n'
           + '@media (min-width: 769px) and (pointer: coarse) { :host { --popup-min-width: 376px; --popup-max-width: 376px; --hemma-panel-h: min(729px, calc(100svh - 90px)); } }\n';
       // Popups that hold one control and fit the screen never scroll or bounce; the rest scroll with a small title.
