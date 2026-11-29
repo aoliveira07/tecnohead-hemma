@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+### Light tile interaction
+
+- Ordinary light tiles now toggle on a short press across the whole tile, while a long press opens the light controls. Dimmable lights keep the control panel on short press so brightness adjustment remains immediate.
+
 ### Vacuum map panel
 
 - Added a native vacuum tile for Home Assistant vacuum entities, with the live map camera from Home Assistant shown inside the control popup.
