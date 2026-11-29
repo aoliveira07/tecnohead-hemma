@@ -4826,7 +4826,9 @@ window.hemmaMenuGlass = {
       } else {
         shelf.delete(key);
         const pane = body.appendChild(Object.assign(document.createElement('div'), { className: 'cat-pane' + (k === 'home' && !scope ? ' hv-home' : ''), hidden: !!(swap && prev) || !prev }));
-        pane._hemmaSorted = k === 'home';
+        // Keep every category and room grid in its configured order. Active
+        // state is represented by the card styling, never by moving the tile.
+        pane._hemmaSorted = false;
         this._pane = pane;
         this._catCards = [];
         this._npBox = null;
@@ -5500,7 +5502,8 @@ window.hemmaMenuGlass = {
         if (shelf.has(key) || this._bodyKey === key) { idle(next); return; }
         const box = body.appendChild(Object.assign(document.createElement('div'), { className: 'cat-pane', hidden: true }));
         box._hemmaPre = true;
-        box._hemmaSorted = true;
+        // Prebuilt room panes use the same stable order as the visible pane.
+        box._hemmaSorted = false;
         const cards = [];
         const ok = this._buildBody(box, 'home', scope, cfg, helpers, this._catHeadCards(cfg), page, cards);
         Promise.resolve(ok).then((built) => {

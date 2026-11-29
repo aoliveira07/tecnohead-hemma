@@ -468,7 +468,7 @@ doorbell-specific, and it now opens the camera popup rather than a bare more-inf
 
 ### :twisted_rightwards_arrows: Smart Row (`hemma-smart-row`)
 
-`hemma-smart-row` is a custom Lovelace card that replaces a static list of entity cards with a self-sorting row. On desktop, any card that becomes active automatically slides to the front of the row using a FLIP animation. On mobile portrait and landscape the cards render in a fixed grid - no reordering.
+`hemma-smart-row` is a custom Lovelace card that replaces a static list of entity cards with a stable row. Cards remain in the order defined in the dashboard so their position is predictable on every device. Active-card sorting is available only as an explicit opt-in.
 
 **Requires:** `smart-row.js` registered as a Lovelace resource (included in this repo).
 
@@ -498,7 +498,7 @@ Replace a plain list of `button-card` entries with a single `hemma-smart-row` ca
 | Variable | Default | Description |
 |---|---|---|
 | `cards` | required | Array of card configs (same format as any Lovelace card list) |
-| `sort` | `true` | Set to `false` to disable active-card sorting and render in config order |
+| `sort` | `false` | Set to `true` to opt into active-card sorting; the default keeps the configured order |
 
 #### How sorting works
 

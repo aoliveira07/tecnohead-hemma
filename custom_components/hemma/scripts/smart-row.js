@@ -205,7 +205,11 @@ class HemmaSmartRow extends HTMLElement {
     this._activationOrder = [];
     this._sortTimer       = null;
     this._rafId           = null;
-    this._sortEnabled     = true;
+    // Keep the configured order stable. A state change must not move a tile
+    // under the user's finger or invalidate the spatial memory built from
+    // using a room repeatedly. Smart Sort remains an explicit opt-in via
+    // `sort: true` for dashboards that deliberately want that behavior.
+    this._sortEnabled     = false;
     this._lastKnownFilter = undefined;
     this._animHiding      = new Set();
     this._animShowing     = new Set();
@@ -306,7 +310,7 @@ class HemmaSmartRow extends HTMLElement {
     if (!Array.isArray(config.cards)) throw new Error('hemma-smart-row: cards array required');
     this._config      = config;
     this._showWhenIdx = null;
-    this._sortEnabled = config.sort !== false;
+    this._sortEnabled = config.sort === true;
     this._scrollMode  = config.scroll_mode !== undefined
       ? !!config.scroll_mode
       : /^\/[^/]*[-_]mobile(\/|$)/i.test(window.location.pathname);
@@ -1215,5 +1219,5 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: 'hemma-smart-row',
   name: 'Hemma Smart Row',
-  description: 'Smart entity row — active cards slide to the front on desktop',
+  description: 'Smart entity row — configured order is stable; active-card sorting is opt-in',
 });

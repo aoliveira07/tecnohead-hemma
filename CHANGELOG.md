@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+### Stable tile positions
+
+- Keep entity tiles in their configured order across room grids, category views, and filter pop-ups. Active state no longer moves a tile; Smart Sort is now opt-in with `sort: true`.
+
 ### Light tile interaction
 
 - Ordinary light tiles now toggle on a short press across the whole tile, while a long press opens the light controls. Dimmable lights keep the control panel on short press so brightness adjustment remains immediate.

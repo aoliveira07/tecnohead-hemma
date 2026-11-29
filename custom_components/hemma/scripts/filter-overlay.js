@@ -1346,10 +1346,9 @@
           }
           return { card, active };
         });
-        // Sort active cards first, maintaining relative order within each group.
-        const active   = items.filter(x => x.active);
-        const inactive = items.filter(x => !x.active);
-        [...active, ...inactive].forEach(({ card }, idx) => { card.style.order = idx; });
+        // Keep the configured order. Active state is visual only; moving a
+        // tile in a room or filter popup makes the touch layout unpredictable.
+        items.forEach(({ card }) => { card.style.order = ''; });
       }
     }
 
