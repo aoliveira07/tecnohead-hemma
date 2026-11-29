@@ -125,7 +125,7 @@ hemma_light:
       # expanded room/Home lists use as_light so their icon returns to the
       # previous touch-panel size without changing other entity cards.
       - --hemma-icon-circle-size: |
-          [[[ return variables.as_light ? '36px' : '42px'; ]]]
+          [[[ return variables.as_light ? '32px' : '42px'; ]]]
 
     entity_picture:
       - width: 100%

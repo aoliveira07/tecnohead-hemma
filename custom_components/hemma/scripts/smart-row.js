@@ -192,6 +192,10 @@ class HemmaSmartRow extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._hass            = null;
     this._config          = null;
+    this._sourceCards     = [];
+    this._expandedCardSig = null;
+    this._rebuildPromise  = null;
+    this._rebuildAfterInit = false;
     this._helpers         = null;
     this._cards           = [];
     this._wrappers        = [];
@@ -309,6 +313,8 @@ class HemmaSmartRow extends HTMLElement {
   setConfig(config) {
     if (!Array.isArray(config.cards)) throw new Error('hemma-smart-row: cards array required');
     this._config      = config;
+    this._sourceCards = config.cards.slice();
+    this._expandedCardSig = null;
     this._showWhenIdx = null;
     this._sortEnabled = config.sort === true;
     this._scrollMode  = config.scroll_mode !== undefined
@@ -320,11 +326,60 @@ class HemmaSmartRow extends HTMLElement {
         : null);
   }
 
+  _syncExpandedLightCards(hass) {
+    if (!this._config || !window.hemmaExpandSmartRowLights) return false;
+    const source = this._sourceCards || this._config.cards || [];
+    let next = source;
+    try { next = window.hemmaExpandSmartRowLights(hass, source) || source; } catch (_) {}
+    let sig = '';
+    try { sig = JSON.stringify(next); } catch (_) { sig = String(next.length); }
+    if (sig === this._expandedCardSig) return false;
+    this._expandedCardSig = sig;
+    this._config = Object.assign({}, this._config, { cards: next });
+    return true;
+  }
+
+  _rebuildForExpandedCards() {
+    if (this._rebuildPromise) return this._rebuildPromise;
+    if (this._initializing) {
+      this._rebuildAfterInit = true;
+      return Promise.resolve();
+    }
+    this._rebuildPromise = (async () => {
+      if (this._sortTimer) { clearTimeout(this._sortTimer); this._sortTimer = null; }
+      while (this.shadowRoot.firstChild) this.shadowRoot.firstChild.remove();
+      this._cards = [];
+      this._wrappers = [];
+      this._haCards = [];
+      this._hiddenState = [];
+      this._reported.clear();
+      this._activeSet = new Set();
+      this._activationOrder = [];
+      this._cardsCreated = false;
+      this._initialized = false;
+      this._initializing = false;
+      await this._init();
+    })().finally(() => { this._rebuildPromise = null; });
+    return this._rebuildPromise;
+  }
+
+  _finishPendingRebuild() {
+    if (!this._rebuildAfterInit || this._initializing || !this._cardsCreated) return;
+    this._rebuildAfterInit = false;
+    setTimeout(() => { if (this.isConnected) this._rebuildForExpandedCards(); }, 0);
+  }
+
+  _hemmaRegistryChanged(hass) {
+    if (hass) this.hass = hass;
+    else if (this._rawHass) this.hass = this._rawHass;
+  }
+
   set hass(hass) {
     // The filter is per device, so the entity is rewritten before any card in
     // the row sees it. hemma-core may not have loaded yet, in which case this
     // is the shared value it always was.
     this._rawHass = hass;
+    const expandedChanged = this._syncExpandedLightCards(hass);
     const F = window._hemmaFilter;
     if (F && !this._filterOff && this.isConnected) {
       this._filterOff = F.onChange(() => {
@@ -336,6 +391,11 @@ class HemmaSmartRow extends HTMLElement {
 
     if (!this._cardsCreated) {
       if (!this._initializing) this._init();
+      return;
+    }
+
+    if (expandedChanged) {
+      void this._rebuildForExpandedCards();
       return;
     }
 
@@ -764,6 +824,7 @@ class HemmaSmartRow extends HTMLElement {
       this._initialized  = true;
       this._initializing = false;
       this._updateWrapperVisibility();
+      this._finishPendingRebuild();
       return;
     }
 
@@ -886,6 +947,7 @@ class HemmaSmartRow extends HTMLElement {
         container.classList.remove('entering');
         this._initialized = true;
         this._updateWrapperVisibility();
+        this._finishPendingRebuild();
         return;
       }
 
@@ -898,6 +960,7 @@ class HemmaSmartRow extends HTMLElement {
           // a show_when tile that is active from the start never fires
           // card-visibility-changed, so nothing else would release its hold.
           this._updateWrapperVisibility();
+          this._finishPendingRebuild();
           setTimeout(() => this._updateSort(), 2000);
           setTimeout(() => this._updateSort(), 5000);
         }, PAGE_ANIM_MS);
@@ -1214,6 +1277,22 @@ class HemmaSmartRow extends HTMLElement {
 }
 
 customElements.define('hemma-smart-row', HemmaSmartRow);
+
+// The area/entity registry arrives asynchronously from HemmaNavBar. Refresh
+// existing desktop rows once it is available so a room is not stuck with the
+// three cards that happened to be in the saved dashboard config at first paint.
+window._hemmaRefreshSmartRows = function (hass) {
+  for (const row of [...(window._hemmaSmartRows || [])]) {
+    try { row._hemmaRegistryChanged(hass); } catch (_) {}
+  }
+};
+
+// The navbar can finish its registry request just before this resource is
+// evaluated on a warm Lovelace navigation. Do one deferred pass as well, so
+// an already-created row cannot keep the three cards from the saved config.
+if (window._hemmaRegistryData) {
+  setTimeout(() => { try { window._hemmaRefreshSmartRows(); } catch (_) {} }, 0);
+}
 
 window.customCards = window.customCards || [];
 window.customCards.push({

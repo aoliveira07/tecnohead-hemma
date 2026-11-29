@@ -1716,6 +1716,13 @@ window.hemmaMenuGlass = {
   // lamp absent from a group cannot disappear from the room.
   window.hemmaLightCards = function (hass, room, configured) {
     hass = hass || {};
+    const reg = window._hemmaRegistryData || {};
+    const regMap = (value) => value && Object.keys(value).length ? value : null;
+    hass = Object.assign({}, hass, {
+      entities: regMap(hass.entities) || reg.entities || {},
+      devices: regMap(hass.devices) || reg.devices || {},
+      areas: regMap(hass.areas) || reg.areas || {},
+    });
     const st = hass.states || {};
     const ents = hass.entities || {};
     const devs = hass.devices || {};
@@ -1781,6 +1788,101 @@ window.hemmaMenuGlass = {
       addId(id);
     });
     return out;
+  };
+
+  // Desktop room rows are ordinary hemma-smart-row cards, not the category
+  // overlay. They used to render only the few lights saved in the dashboard,
+  // which made a room look as if it had three lamps even when Home Assistant
+  // had more. Complete those rows from the registry as well. The configured
+  // cards still decide the first positions; newly discovered lights are added
+  // after them, so switching a lamp never changes the user's spatial map.
+  window.hemmaExpandSmartRowLights = function (hass, configured) {
+    const source = Array.isArray(configured) ? configured : [];
+    if (!source.length) return source;
+    const reg = window._hemmaRegistryData || {};
+    const map = (value) => value && Object.keys(value).length ? value : null;
+    const h = Object.assign({}, hass || {}, {
+      entities: map(hass && hass.entities) || reg.entities || {},
+      devices: map(hass && hass.devices) || reg.devices || {},
+      areas: map(hass && hass.areas) || reg.areas || {},
+    });
+    const st = h.states || {};
+    const ents = h.entities || {};
+    const devs = h.devices || {};
+    const areaOf = (id) => {
+      const e = ents[id] || {};
+      return e.area_id || (e.device_id && devs[e.device_id] && devs[e.device_id].area_id) || null;
+    };
+    const leaves = (id, seen = new Set()) => {
+      if (!id || !String(id).startsWith('light.') || seen.has(id)) return [];
+      seen.add(id);
+      const kids = st[id]?.attributes?.entity_id;
+      const out = Array.isArray(kids) && kids.length
+        ? kids.flatMap((kid) => leaves(kid, seen))
+        : [id];
+      seen.delete(id);
+      return out;
+    };
+    const markLight = (card) => {
+      if (!card || typeof card !== 'object') return card;
+      if (card.type === 'conditional' && card.card) {
+        return Object.assign({}, card, { card: markLight(card.card) });
+      }
+      return Object.assign({}, card, {
+        variables: Object.assign({}, card.variables || {}, { as_light: true }),
+      });
+    };
+    const makeLight = (id) => ({
+      type: 'custom:button-card', template: 'hemma_light', entity: id,
+      variables: { as_light: true },
+    });
+    const lightId = (card) => window.hemmaLightEntity
+      ? window.hemmaLightEntity(card)
+      : (card && typeof card.entity === 'string' && card.entity.startsWith('light.') ? card.entity : '');
+    const areas = new Set();
+    const lightCards = [];
+    source.forEach((card) => {
+      const id = lightId(card);
+      if (!id) return;
+      const ids = leaves(id);
+      if (!ids.length) ids.push(id);
+      ids.forEach((leaf) => {
+        const area = areaOf(leaf) || areaOf(id);
+        if (area) areas.add(area);
+      });
+      if (ids.length === 1 && ids[0] === id) lightCards.push(markLight(card));
+      else ids.forEach((leaf) => lightCards.push(makeLight(leaf)));
+    });
+    if (!lightCards.length) return source;
+
+    const seen = new Set();
+    const complete = [];
+    lightCards.forEach((card) => {
+      const id = lightId(card);
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      complete.push(card);
+    });
+    Object.keys(st).sort().forEach((id) => {
+      if (!id.startsWith('light.') || seen.has(id)) return;
+      const e = ents[id] || {};
+      if (e.hidden || e.entity_category) return;
+      if (areas.has(areaOf(id))) {
+        seen.add(id);
+        complete.push(makeLight(id));
+      }
+    });
+
+    const out = [];
+    let inserted = false;
+    source.forEach((card) => {
+      if (!lightId(card)) out.push(card);
+      else if (!inserted) {
+        out.push(...complete);
+        inserted = true;
+      }
+    });
+    return inserted ? out : source;
   };
 
   window.hemmaLightLeafIds = function (st) {
@@ -3749,7 +3851,7 @@ window.hemmaMenuGlass = {
     }
 
     _withHemmaRegistry(hass) {
-      const r = this._hemmaRegistryData;
+      const r = this._hemmaRegistryData || window._hemmaRegistryData;
       if (!hass || !r) return hass;
       return Object.assign({}, hass, { entities: r.entities, devices: r.devices, areas: r.areas });
     }
@@ -3761,12 +3863,16 @@ window.hemmaMenuGlass = {
         this._hemmaRegistryConn = conn;
         this._hemmaRegistryData = null;
         this._hemmaRegistryP = null;
+        if (window._hemmaRegistryConn !== conn) window._hemmaRegistryData = null;
       }
       if (this._hemmaRegistryData || this._hemmaRegistryP) return;
       const hasRegistry = hass.entities && hass.devices && hass.areas
         && Object.keys(hass.entities).length && Object.keys(hass.areas).length;
       if (hasRegistry) {
         this._hemmaRegistryData = { entities: hass.entities, devices: hass.devices, areas: hass.areas };
+        window._hemmaRegistryConn = conn;
+        window._hemmaRegistryData = this._hemmaRegistryData;
+        try { window._hemmaRefreshSmartRows?.(this._withHemmaRegistry(hass)); } catch (_) {}
         return;
       }
       const asMap = (value, key) => {
@@ -3788,6 +3894,8 @@ window.hemmaMenuGlass = {
           devices: asMap(devices, 'id'),
           entities: asMap(entities, 'entity_id'),
         };
+        window._hemmaRegistryConn = conn;
+        window._hemmaRegistryData = this._hemmaRegistryData;
         this._hemmaRegistryP = null;
         if (this._hass && (this._hass.connection || this._hass) === conn) {
           this._hass = this._withHemmaRegistry(this._hass);
@@ -3797,6 +3905,7 @@ window.hemmaMenuGlass = {
           if (this._cat && this._catPage) void this._fillCat(this._cat);
           else if (this._sideOpen) this._renderSideSummary();
         }
+        try { window._hemmaRefreshSmartRows?.(this._withHemmaRegistry(hass)); } catch (_) {}
       }).catch(() => { this._hemmaRegistryP = null; });
     }
 
