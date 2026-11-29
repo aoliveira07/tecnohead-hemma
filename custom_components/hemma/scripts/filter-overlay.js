@@ -1166,12 +1166,8 @@
             let cards = (hsr._config?.cards || []).filter(
               (c) => _cardCategory(c) === this._config.filter_category);
             if (this._config.filter_category === 'lights') {
-              const slots = cards.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
-              const full = window.hemmaHome && this._hass
-                ? window.hemmaHome.roomCards(this._hass, pending.name, 'lights', slots)
-                : [];
-              cards = full.length
-                ? full
+              cards = window.hemmaLightCards
+                ? window.hemmaLightCards(this._hass, pending.name, cards)
                 : window.hemmaExpandLights
                   ? window.hemmaExpandLights(this._hass?.states || {}, pending.name, cards)
                   : cards;
@@ -1265,12 +1261,8 @@
           }
           if (buckets.has('lights')) {
             const configured = buckets.get('lights');
-            const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
-            const full = window.hemmaHome && this._hass
-              ? window.hemmaHome.roomCards(this._hass, roomMode, 'lights', slots)
-              : [];
-            buckets.set('lights', full.length
-              ? full
+            buckets.set('lights', window.hemmaLightCards
+              ? window.hemmaLightCards(this._hass, roomMode, configured)
               : window.hemmaExpandLights
                 ? window.hemmaExpandLights(this._hass?.states || {}, roomMode, configured)
                 : configured);

@@ -1664,18 +1664,40 @@ window.hemmaMenuGlass = {
       hemma_entity_actions: 'by_entity',
     };
   }
-  // A light group's tile becomes one tile per member, room name dropped; a member that is a group itself stays one tile.
+  // Resolve the entity carried by a configured light tile. Studio-created
+  // cards can put it on the card, in variables, or inside a conditional.
+  window.hemmaLightEntity = function (c) {
+    if (!c || typeof c !== 'object') return '';
+    if (c.type === 'conditional' && c.card) return window.hemmaLightEntity(c.card);
+    const v = c.variables || {};
+    const values = [c.entity, c.entity_id, v.entity, v.entity_id, v.light_entity, v.light_group_entity];
+    for (const value of values) {
+      const ids = Array.isArray(value) ? value : [value];
+      for (const id of ids) if (typeof id === 'string' && id.indexOf('light.') === 0) return id;
+    }
+    return '';
+  };
+
+  // A light group's tile becomes one tile per member, room name dropped. A
+  // member that is itself a group is expanded recursively as well.
   window.hemmaExpandLights = function (st, room, list) {
-    const members = (id) => {
+    const leaves = (id, seen) => {
+      if (!id || id.indexOf('light.') !== 0) return [];
+      seen = seen || new Set();
+      if (seen.has(id)) return [];
+      seen.add(id);
       const kids = st[id] && st[id].attributes && st[id].attributes.entity_id;
-      return Array.isArray(kids) && kids.length ? kids : [id];
+      if (!Array.isArray(kids) || !kids.length) return [id];
+      return kids.flatMap((kid) => leaves(kid, seen));
     };
     const pre = String(room || '').toLowerCase() + ' ';
     const cards = [];
     const used = new Set();
-    list.forEach((c) => {
-      const ids = c.entity ? members(c.entity).filter((x) => x.indexOf('light.') === 0) : [];
-      if (ids.length <= 1 && !(ids[0] && ids[0] !== c.entity)) { cards.push(c); return; }
+    (list || []).forEach((c) => {
+      const entity = window.hemmaLightEntity(c);
+      const ids = entity ? leaves(entity) : [];
+      if (!entity) { cards.push(c); return; }
+      if (ids.length <= 1 && ids[0] === entity) { cards.push(c); return; }
       ids.forEach((id) => {
         if (used.has(id)) return;
         used.add(id);
@@ -1686,6 +1708,87 @@ window.hemmaMenuGlass = {
       });
     });
     return cards;
+  };
+
+  // Build a complete light list for a room. The dashboard configuration is
+  // still the source of ordering, but it is only a preferred order: the HA
+  // area registry and the configured groups are merged so an off lamp or a
+  // lamp absent from a group cannot disappear from the room.
+  window.hemmaLightCards = function (hass, room, configured) {
+    hass = hass || {};
+    const st = hass.states || {};
+    const ents = hass.entities || {};
+    const devs = hass.devices || {};
+    const areas = hass.areas || {};
+    const roomKey = String(room || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const out = [];
+    const seen = new Set();
+    const areaFor = (id) => {
+      const e = ents[id] || {};
+      const areaId = e.area_id || (e.device_id && devs[e.device_id] && devs[e.device_id].area_id);
+      const area = areaId && areas[areaId];
+      return area && String(area.name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '') === roomKey;
+    };
+    const addId = (id, source, stack) => {
+      if (!id || id.indexOf('light.') !== 0) return;
+      stack = stack || new Set();
+      if (stack.has(id)) return;
+      stack.add(id);
+      const kids = st[id] && st[id].attributes && st[id].attributes.entity_id;
+      if (Array.isArray(kids) && kids.length) {
+        kids.forEach((kid) => addId(kid, null, stack));
+        stack.delete(id);
+        return;
+      }
+      stack.delete(id);
+      if (seen.has(id) || !st[id]) return;
+      seen.add(id);
+      const sourceId = window.hemmaLightEntity(source);
+      if (source && sourceId === id) out.push(source);
+      else out.push({ type: 'custom:button-card', template: 'hemma_light', entity: id, variables: { as_light: true } });
+    };
+    const addCard = (card) => {
+      const id = window.hemmaLightEntity(card);
+      if (id) addId(id, card);
+    };
+
+    (configured || []).forEach(addCard);
+
+    // roomCards knows how to resolve HA devices and area assignments. It is
+    // intentionally called without slots here: configured cards were already
+    // added above, and this contributes the missing entities only.
+    try {
+      if (window.hemmaHome && typeof window.hemmaHome.roomCards === 'function' && roomKey !== 'favorites') {
+        window.hemmaHome.roomCards(hass, room, 'lights', []).forEach(addCard);
+      }
+    } catch (_) {}
+
+    // The direct registry pass covers integrations that expose an entity in
+    // the area but are not present in the device model returned at startup.
+    Object.keys(st).forEach((id) => {
+      if (id.indexOf('light.') !== 0 || !areaFor(id)) return;
+      const e = ents[id] || {};
+      if (e.hidden || e.entity_category) return;
+      addId(id);
+    });
+    return out;
+  };
+
+  window.hemmaLightLeafIds = function (st) {
+    st = st || {};
+    const out = new Set();
+    const walk = (id, stack) => {
+      if (!id || id.indexOf('light.') !== 0) return;
+      stack = stack || new Set();
+      if (stack.has(id)) return;
+      stack.add(id);
+      const kids = st[id] && st[id].attributes && st[id].attributes.entity_id;
+      if (Array.isArray(kids) && kids.length) kids.forEach((kid) => walk(kid, stack));
+      else if (st[id]) out.add(id);
+      stack.delete(id);
+    };
+    Object.keys(st).forEach((id) => { if (id.indexOf('light.') === 0) walk(id); });
+    return out;
   };
 
   // The active-light summary and filter need the physical light members, not
@@ -4245,17 +4348,42 @@ window.hemmaMenuGlass = {
         });
       };
       ((cfg && cfg.views) || []).forEach((v) => walk(v.cards));
-      if (explicit) return explicit;
+      const lightSections = (list) => {
+        if (!Array.isArray(list)) return list;
+        const shown = new Set();
+        const normalized = list.map((r) => {
+          if (!r || r.scenes) return r;
+          const configured = r.cards || [];
+          const cards = window.hemmaLightCards
+            ? window.hemmaLightCards(this._hass, r.name, configured)
+            : this._expandLights(r.name, configured);
+          const unique = cards.filter((c) => {
+            const id = window.hemmaLightEntity ? window.hemmaLightEntity(c) : c && c.entity;
+            if (!id || shown.has(id)) return !id;
+            shown.add(id);
+            return true;
+          });
+          return Object.assign({}, r, { cards: unique });
+        }).filter((r) => !r || r.scenes || (r.cards && r.cards.length));
+
+        // A light without an area, or added after the dashboard was authored,
+        // still belongs in the whole-home Lights page. Put any remaining
+        // physical lamps in one stable catch-all section instead of silently
+        // losing them from the active-light view.
+        const loose = [];
+        const leaves = window.hemmaLightLeafIds ? window.hemmaLightLeafIds((this._hass && this._hass.states) || {}) : new Set();
+        leaves.forEach((id) => {
+          if (shown.has(id)) return;
+          shown.add(id);
+          loose.push({ type: 'custom:button-card', template: 'hemma_light', entity: id, variables: { as_light: true } });
+        });
+        if (loose.length) normalized.push({ name: _hemmaT('nav.home', 'Home'), cards: loose });
+        return normalized;
+      };
+      if (explicit) return k === 'lights' ? lightSections(explicit) : explicit;
       if (favs) rooms.unshift({ name: _hemmaT('mobile.favorites', 'Favorites'), cards: favs, fav: true });
       if (k !== 'lights') return rooms;
-      return rooms.map((r) => {
-        const configured = r.cards || [];
-        const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
-        const full = window.hemmaHome && this._hass
-          ? window.hemmaHome.roomCards(this._hass, r.name, 'lights', slots)
-          : [];
-        return { name: r.name, cards: full.length ? full : this._expandLights(r.name, configured), fav: r.fav };
-      });
+      return lightSections(rooms);
     }
 
     _expandLights(room, list) {
@@ -4578,19 +4706,27 @@ window.hemmaMenuGlass = {
       this._applyCatActiveFilter();
     }
 
-    _catCardEntity(el) {
-      if (!el) return '';
+    _catCardIds(el) {
+      const ids = new Set();
+      if (!el) return ids;
       let cfg = el._config || {};
       try {
         if (window.hemmaExpandedEntityConfig) cfg = window.hemmaExpandedEntityConfig(cfg) || cfg;
       } catch (_) {}
       const vars = cfg.variables || {};
-      const values = [cfg.entity, cfg.entity_id, vars.entity, vars.entity_id];
-      for (const value of values) {
-        const id = Array.isArray(value) ? value[0] : value;
-        if (typeof id === 'string' && id.indexOf('.') > 0) return id;
-      }
-      return '';
+      const values = [cfg.entity, cfg.entity_id, vars.entity, vars.entity_id, vars.light_entity, vars.light_group_entity, vars.lights];
+      const states = (this._hass && this._hass.states) || {};
+      const leaves = (id, seen) => {
+        if (typeof id !== 'string' || id.indexOf('.') < 0) return;
+        if (!seen) seen = new Set();
+        if (seen.has(id)) return;
+        seen.add(id);
+        const kids = states[id] && states[id].attributes && states[id].attributes.entity_id;
+        if (id.indexOf('light.') === 0 && Array.isArray(kids) && kids.length) kids.forEach((kid) => leaves(kid, seen));
+        else ids.add(id);
+      };
+      values.forEach((value) => (Array.isArray(value) ? value : [value]).forEach((id) => leaves(id)));
+      return ids;
     }
 
     _catActiveIds(k) {
@@ -4612,9 +4748,9 @@ window.hemmaMenuGlass = {
       const ids = k ? this._catActiveIds(k) : null;
       (this._catCards || []).forEach((el) => {
         if (!el || !el.isConnected) return;
-        const id = this._catCardEntity(el);
-        const relevant = !!id && ((k === 'lights' && id.indexOf('light.') === 0) || (k === 'climate' && id.indexOf('climate.') === 0));
-        const hide = !!(k && relevant && !ids.has(id));
+        const cardIds = this._catCardIds(el);
+        const relevant = [...cardIds].some((id) => (k === 'lights' && id.indexOf('light.') === 0) || (k === 'climate' && id.indexOf('climate.') === 0));
+        const hide = !!(k && relevant && ![...cardIds].some((id) => ids.has(id)));
         if (hide) {
           el.hidden = true;
           el.classList.add('hemma-active-filter-hidden');
@@ -4739,11 +4875,9 @@ window.hemmaMenuGlass = {
       // the configured row is only the preferred order, not a membership filter.
       if (buckets.has('lights')) {
         const configured = buckets.get('lights');
-        const slots = configured.map((c) => c && c.entity).filter((id) => typeof id === 'string' && id.indexOf('light.') === 0);
-        const full = window.hemmaHome && this._hass
-          ? window.hemmaHome.roomCards(this._hass, sec.name, 'lights', slots)
-          : [];
-        buckets.set('lights', full.length ? full : this._expandLights(sec.name, configured));
+        buckets.set('lights', window.hemmaLightCards
+          ? window.hemmaLightCards(this._hass, sec.name, configured)
+          : this._expandLights(sec.name, configured));
       }
       ORDER.forEach((k) => { if (buckets.has(k)) out.push({ name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true }); });
       return out;
@@ -5006,7 +5140,9 @@ window.hemmaMenuGlass = {
       const devices = k === 'energy' && helpers && !scope ? await this._energyDevices() : false;
       if (scope && k !== 'home' && k !== 'scenes' && window.hemmaHome && !sections.some((sec) => sec.cards && sec.cards.length)) {
         const fill = window.hemmaHome.roomCards(this._hass, scope, k, await this._roomSlotIds(scope, k));
-        if (fill.length) sections = sections.concat([{ cards: k === 'lights' ? this._expandLights(scope, fill) : fill }]);
+        if (fill.length) sections = sections.concat([{ cards: k === 'lights' && window.hemmaLightCards
+          ? window.hemmaLightCards(this._hass, scope, fill)
+          : (k === 'lights' ? this._expandLights(scope, fill) : fill) }]);
       }
       if (this._cat !== k || this._catPage !== page) return false;
       if ((!sections.length && !devices && !organization) || !helpers) {

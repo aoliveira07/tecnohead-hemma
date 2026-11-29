@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.32
+
+### Complete active-light lists
+
+- Merge configured light cards, groups, area entities, and physical group members so the Casa active-light view shows every light that is on.
+- Keep off lights present in room lists and make group/conditional light cards match their physical members during active filtering.
+
 ## 2.5.31
 
 ### Camera live feed and complete room lights
