@@ -503,9 +503,9 @@ Replace a plain list of `button-card` entries with a single `hemma-smart-row` ca
 #### How sorting works
 
 - Active state is detected via `--hemma-active-overlay-opacity: 1` on each card's shadow DOM (works with all Hemma templates including plant thresholds and numeric conditions).
-- When a card becomes active it moves to the front of the row after a short 2.5 s delay - long enough to avoid flickering on transient states.
-- On page load, active cards are pre-sorted before the entry animation plays so the sweep order always matches the sorted order.
-- Respects `prefers-reduced-motion` - reorders instantly without animation when enabled.
+- When `sort: true` is set, a card becoming active moves to the front of the row after a short 2.5 s delay - long enough to avoid flickering on transient states.
+- Without `sort: true`, state changes only update the card's visual state; the configured positions never change.
+- In opt-in sorting mode, page-load ordering and `prefers-reduced-motion` are handled without changing the saved configuration.
 
 ---
 

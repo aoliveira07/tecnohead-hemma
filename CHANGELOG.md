@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+### Stable tile positions in Studio
+
+- Make Hemma Studio use the same stable-order default as the dashboard runtime. The editor preview no longer brings active tiles to the front unless `sort: true` is explicitly enabled.
+
 ### Stable tile positions
 
 - Keep entity tiles in their configured order across room grids, category views, and filter pop-ups. Active state no longer moves a tile; Smart Sort is now opt-in with `sort: true`.

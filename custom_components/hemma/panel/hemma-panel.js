@@ -13952,7 +13952,8 @@ class HemmaPanel extends HTMLElement {
       head.style.display = "none";
 
       if (g.id === "tiles") {
-        const on = !(room._row && room._row.sort === false);
+        // Smart Sort is opt-in; a missing key keeps the configured order.
+        const on = !!(room._row && room._row.sort === true);
         const sw = document.createElement("button");
         sw.className = "sw";
         sw.type = "button";
@@ -13967,8 +13968,8 @@ class HemmaPanel extends HTMLElement {
         lab.textContent = _sx("Smart Sort");
         sw.onclick = () => {
           room._row = room._row || { type: "custom:hemma-smart-row" };
-          const next = room._row.sort === false;
-          if (next) delete room._row.sort; else room._row.sort = false;
+          const next = room._row.sort !== true;
+          if (next) room._row.sort = true; else delete room._row.sort;
           sw.setAttribute("aria-checked", next ? "true" : "false");
           sw.title = next
             ? _sx("Active tiles move to the front")
@@ -15659,7 +15660,7 @@ class HemmaPanel extends HTMLElement {
 
   _smartSortOn() {
     const room = this._state && this._state.compact.rooms[this._room];
-    return !(room && room._row && room._row.sort === false);
+    return !!(room && room._row && room._row.sort === true);
   }
 
   _applyMiniSort(animate, row) {
