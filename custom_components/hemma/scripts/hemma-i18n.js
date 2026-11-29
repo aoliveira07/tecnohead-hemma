@@ -948,7 +948,7 @@
     "media.relay_note": "proxy do Plex Relay em vez de servido diretamente",
     "media.relayed": "retransmitido",
     "media.remote": "Remoto",
-    "media.remote_hint": "Deslize para mover · toque para selecionar",
+    "media.remote_hint": "Use as setas · toque no centro para selecionar",
     "media.source": "Fonte",
     "media.speakers": "Alto-falantes",
     "media.started": "iniciado",

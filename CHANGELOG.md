@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.36
+
+### Stable device layout and full-screen controls
+
+- Keep every room light visible after state changes and stop active devices from reordering tiles.
+- Restore compact cards for ordinary devices while retaining expanded camera previews, and exclude vacuum maps from camera lists.
+- Open vehicle and vacuum controls as full-screen popups; add map room chips for all-room or selective cleaning.
+- Use explicit TV directional buttons and blueprint payloads without swipe gestures.
+
 ## 2.5.32
 
 ### Complete active-light lists

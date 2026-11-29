@@ -143,7 +143,8 @@ hemma_vehicle:
       title: ''
       dismissable: true
       close: false
-      style: '--popup-min-width: 680px; --popup-max-width: 680px; --popup-min-width-narrow: min(100vw - 24px, 680px); --hemma-popup-radius: 32px;'
+      frameless: true
+      style: '--popup-min-width: 100vw; --popup-max-width: 100vw; --popup-min-width-narrow: 100vw; --hemma-popup-h: 100svh; --hemma-popup-radius: 0px;'
       content:
         type: custom:hemma-vehicle-panel
         entity: '[[[ return variables.entity_battery || entity?.entity_id || null; ]]]'

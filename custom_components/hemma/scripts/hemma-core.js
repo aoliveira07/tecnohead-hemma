@@ -1525,17 +1525,10 @@ window.hemmaMenuGlass = {
   // Set outside the guard: a first-wins init would freeze this map at load.
   window.HEMMA_TEMPLATE_SIZES.hemma_entity_actions = 'large';
 
-  // Tecnohead Display test profile: keep every automatic entity tile expanded.
-  // The cards are still the same Hemma cards; this only supplies the large tile
-  // profile when Hemma builds a card from an entity in a room/category page.
+  // Camera previews are intentionally the only expanded entity tiles. Other
+  // devices remain compact so every room keeps its complete, stable layout.
   const HEMMA_EXPANDED_ENTITY_TEMPLATES = new Set([
-    'hemma_air_device', 'hemma_air_purifier', 'hemma_battery',
-    'hemma_camera', 'hemma_cameras', 'hemma_cover', 'hemma_doorbell',
-    'hemma_energy', 'hemma_entity_actions', 'hemma_fan', 'hemma_game',
-    'hemma_humidifier', 'hemma_light', 'hemma_lock', 'hemma_media',
-    'hemma_network', 'hemma_plant', 'hemma_presence', 'hemma_thermostat',
-    'hemma_updates', 'hemma_vacuum',
-    'hemma_vehicle',
+    'hemma_camera', 'hemma_cameras', 'hemma_doorbell',
   ]);
 
   const hemmaTemplateList = (cfg) => {
@@ -4963,7 +4956,9 @@ window.hemmaMenuGlass = {
 
     _applyCatActiveFilter() {
       const page = this._catPage;
-      const k = this._catActiveOnly;
+      // A light-only summary is a deliberate Home filter. It must not leak
+      // into a room, where off lights must remain visible and actionable.
+      const k = this._catRoom ? null : this._catActiveOnly;
       if (!page) return;
       page.classList.toggle('active-only', !!k);
       const ids = k ? this._catActiveIds(k) : null;
@@ -5155,7 +5150,7 @@ window.hemmaMenuGlass = {
       else this._setH1(inner.querySelector('h1'), head1);
       page.classList.toggle('scenes', k === 'scenes');
       page.classList.toggle('home', k === 'home');
-      page.classList.toggle('active-only', this._catActiveOnly === k);
+      page.classList.toggle('active-only', this._catActiveOnly === k && !this._catRoom);
       const mini = this.shadowRoot.querySelector('.cat-mini');
       if (mini) mini.classList.toggle('home', k === 'home' && !this._roomBack());
       // Overview on a desktop runs smaller; the tablet keeps its touch sizes.
@@ -5418,7 +5413,8 @@ window.hemmaMenuGlass = {
             const walk = (c) => { if (cams || !c || typeof c !== 'object') return; if ([].concat(c.template || []).indexOf('hemma_cameras') >= 0 && c.variables && Array.isArray(c.variables.cameras) && c.variables.cameras.length) { cams = c.variables.cameras; return; } (c.cards || []).forEach(walk); if (c.card) walk(c.card); };
             ((cfg && cfg.views) || []).forEach((v) => { (v.cards || []).forEach(walk); (v.sections || []).forEach((sec) => (sec.cards || []).forEach(walk)); });
             if (!cams) cams = Object.keys(this._hass.states).filter((id) => id.startsWith('camera.') && !/record|snapshot/.test(id));
-            if (window.hemmaCameraView) window.hemmaCameraView.openAll(cams.length ? cams : CV.list(this._hass, CS));
+            const safeCams = cams.filter((id) => !/(?:^|_)(?:map|map_data|wifi_map_\d+)$/.test(String(id).replace(/^camera\./, '').toLowerCase()) && !/(?:vacuum|robo|aspirador).*map/.test(String(id).toLowerCase()));
+            if (window.hemmaCameraView) window.hemmaCameraView.openAll(safeCams.length ? safeCams : CV.list(this._hass, CS));
           };
           box.appendChild(h);
           const el = document.createElement('hemma-camera-strip');
@@ -6821,7 +6817,9 @@ window.hemmaMenuGlass = {
       // Only the pane on show, by its own rule: the outgoing one is unhidden mid-swap and was scrambled for the next visit.
       const pane = this._pane;
       if (!pane || !page.contains(pane)) return;
-      const sorted = !!pane._hemmaSorted;
+      // State changes repaint tiles in place; they never change the user's
+      // spatial map of a room or category.
+      const sorted = false;
       const active = (el) => this._tileActive(el);
       const grids = [...pane.querySelectorAll('.cat-grid')];
       // Sorted before the cards draw, every tile reads as off, so the first sort waits for them and never animates.
@@ -6847,7 +6845,7 @@ window.hemmaMenuGlass = {
           this._watchShowWhen(g, pane);
           const kids = [...g.children];
           const before = still ? null : new Map(kids.map((el) => [el, el.getBoundingClientRect()]));
-          this._packGrid(g, sorted ? kids.filter(active).concat(kids.filter((el) => !active(el))) : kids);
+          this._packGrid(g, kids);
           if (!before) return;
           kids.forEach((el) => {
             const a = before.get(el), b = el.getBoundingClientRect();
@@ -6870,7 +6868,7 @@ window.hemmaMenuGlass = {
         if (this._pane !== pane || !g.isConnected) return;
         const kids = [...g.children];
         const active = (el) => this._tileActive(el);
-        this._packGrid(g, pane._hemmaSorted ? kids.filter(active).concat(kids.filter((el) => !active(el))) : kids);
+        this._packGrid(g, kids);
       });
       g._hemmaShowMO.observe(g, { attributes: true, attributeFilter: ['hidden'], subtree: true });
     }
@@ -6893,12 +6891,10 @@ window.hemmaMenuGlass = {
       const pane = this._pane;
       if (!pane || !page.contains(pane)) return;
       this._packDW = Math.round(page.getBoundingClientRect().left - left);
-      const sorted = !!pane._hemmaSorted;
       // Every tile is read before any grid is written, or each grid's write forces the next read to restyle the page.
       const plans = [...pane.querySelectorAll('.cat-grid')].map((g) => {
         const kids = [...g.children];
-        const on = sorted ? new Set(kids.filter((el) => this._tileActive(el))) : null;
-        return [g, on ? [...on].concat(kids.filter((el) => !on.has(el))) : kids, g.offsetWidth];
+        return [g, kids, g.offsetWidth];
       });
       plans.forEach(([g, list, w]) => this._packGrid(g, list, w));
       this._packDW = 0;
@@ -11498,7 +11494,7 @@ window.hemmaMenuGlass = {
       // Vehicle popups carry an explicit wide layout in their card config.
       // Keep the compact 340/376px fallback for the other Hemma panels, but
       // do not let it overwrite the vehicle's readable security/charging grid.
-      if (/^custom:hemma-[a-z-]+-panel$/.test(ty || '') && ty !== 'custom:hemma-vehicle-panel')
+      if (/^custom:hemma-[a-z-]+-panel$/.test(ty || '') && ty !== 'custom:hemma-vehicle-panel' && ty !== 'custom:hemma-vacuum-panel')
         out += '@media (min-width: 769px) { :host { --popup-min-width: 340px; --popup-max-width: 340px; --hemma-panel-h: min(600px, calc(100svh - 64px)); } }\n'
           + '@media (min-width: 769px) and (pointer: coarse) { :host { --popup-min-width: 376px; --popup-max-width: 376px; --hemma-panel-h: min(729px, calc(100svh - 90px)); } }\n';
       // Popups that hold one control and fit the screen never scroll or bounce; the rest scroll with a small title.

@@ -2665,15 +2665,22 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     try { return (h && h.formatEntityState && h.formatEntityState(st)) || s || ''; } catch (_) { return s || ''; }
   };
   const VAC_CSS = `
-    .vac .mapwrap { flex: none; align-self: stretch; width: 100%; margin: 4px 0 14px; border-radius: 22px; overflow: hidden; background: rgba(var(--hv-pd, 0,0,0),0.22); }
+    :host { height: 100%; width: 100%; }
+    :host .wrap.vac { height: 100%; min-height: 100%; max-height: none; width: 100%; margin: 0; padding: max(48px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+    .vac .mapwrap { position: relative; flex: 1 1 auto; align-self: stretch; width: 100%; min-height: 280px; margin: 4px 0 14px; border-radius: 22px; overflow: hidden; background: rgba(var(--hv-pd, 0,0,0),0.22); display: flex; flex-direction: column; }
     .vac .mapwrap[hidden] { display: none; }
-    .vac .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 13px 16px 9px; }
+    .vac .maphead { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 18px 42px; background: linear-gradient(rgba(0,0,0,.58), transparent); pointer-events: none; }
     .vac .maphead b { min-width: 0; font-size: 15px; font-weight: 600; }
     .vac .maphead span { min-width: 0; color: rgba(var(--hv-pk2, 235,235,245),0.58); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .vac .mapfeed { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(0,0,0,0.32); --ha-card-border-radius: 0; --ha-card-background: transparent; --ha-card-box-shadow: none; --ha-card-border-width: 0; }
+    .vac .mapfeed { flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; background: rgba(0,0,0,0.32); --ha-card-border-radius: 0; --ha-card-background: transparent; --ha-card-box-shadow: none; --ha-card-border-width: 0; }
     .vac .mapfeed > *, .vac .mapfeed ha-card { width: 100%; height: 100%; display: block; }
     .vac .mapfeed ha-card { border-radius: 0; }
-    .vac .play { flex: none; width: 92px; height: 92px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--hv-pd, 0,0,0),0.2); margin: 64px 0 30px; cursor: pointer; transition: background-color .25s ease; -webkit-tap-highlight-color: transparent; }
+    .vac .maprooms { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+    .vac .maprooms::-webkit-scrollbar { display: none; }
+    .vac .maprooms:empty { display: none; }
+    .vac .maprooms button { flex: none; min-height: 42px; padding: 0 15px; border: 0; border-radius: 21px; background: rgba(22,22,24,.72); color: rgba(255,255,255,.82); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22); }
+    .vac .maprooms button.on { background: var(--hemma-color-teal, #00c3d0); color: #fff; box-shadow: none; }
+    .vac .play { flex: none; width: 84px; height: 84px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--hv-pd, 0,0,0),0.2); margin: 0 0 20px; cursor: pointer; transition: background-color .25s ease; -webkit-tap-highlight-color: transparent; }
     .vac .capb { margin-top: auto; }
     .vac .play i { width: 34px; height: 34px; display: block; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; transition: background-color .25s ease; }
     .vac .play.run { background: rgba(255,255,255,0.94); }
@@ -2704,7 +2711,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .picker .li.on .ck { background: var(--hemma-color-teal, #00C3D0); box-shadow: none; }
     .picker .li.on .ck::after { content: ""; width: 12px; height: 12px; background: #fff; -webkit-mask: url('${XI.check}') center / contain no-repeat; mask: url('${XI.check}') center / contain no-repeat; }
     /* Vacuum on an iPhone: the play button centered 340pt down, the mode wheel well below it, a wide Rooms capsule and room to spare above the corners. */
-    @media (max-width: 768px) { .vac .maphead { padding-inline: 18px; } .vac .play { width: 112px; height: 112px; margin: 111px 0 84px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
+    @media (max-width: 768px) { .vac .maphead { padding-inline: 18px; } .vac .maprooms { left: 12px; right: 12px; bottom: 12px; } .vac .play { width: 112px; height: 112px; margin: 0 0 34px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
       .vac .wheel { margin: 0; width: 188px; } .vac .capb { min-width: 268px; padding: 13px 28px; margin-bottom: 120px; gap: 2px; } .vac .capb b { font-size: 17px; } .vac .capb small { font-size: 17px; color: rgba(var(--hv-pk2, 235,235,245),0.75); max-width: 240px; } .vfoot { position: fixed; left: 84px; right: 84px; bottom: max(20px, env(safe-area-inset-bottom, 0px)); height: 52px; } }
     @media (min-width: 769px) and (pointer: coarse) { .vfoot { left: 76px; right: 76px; bottom: 13.5px; height: 52px; } }
   `;
@@ -2722,7 +2729,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       this._built = true;
       const root = this.shadowRoot, id = this._config.entity;
       root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${VAC_CSS}${BIG_CSS}</style><div class="wrap cover vac"><div class="hd"><b></b><span></span></div>`
-        + `<div class="mapwrap" hidden><div class="maphead"><b></b><span></span></div><div class="mapfeed"></div></div>`
+        + `<div class="mapwrap" hidden><div class="maphead"><b></b><span></span></div><div class="mapfeed"></div><div class="maprooms"></div></div>`
         + `<button type="button" class="play"><i></i></button><div class="wheel" hidden></div>`
         + `<button type="button" class="capb" hidden><b></b><small></small></button>`
         + `<button type="button" class="corner open dock" aria-label="${esc(T('vacuum.send_to_dock', 'Send to Dock'))}"><i style="--i:url('${esc(iconUrl('vacuum-charge'))}')"></i></button>`
@@ -2752,6 +2759,17 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
         this._sel.has(a) ? this._sel.delete(a) : this._sel.add(a);
         this._paint();
       };
+      root.querySelector('.maprooms').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const a = b.dataset.a, allRooms = this._roomList();
+        if (a === '__all__') this._rooms = new Set();
+        else {
+          const next = new Set(this._rooms);
+          if (next.has(a)) next.delete(a); else next.add(a);
+          this._rooms = next.size >= allRooms.length ? new Set() : next;
+        }
+        this._paint();
+      };
       root.querySelector('.wheel').onclick = (e) => {
         const b = e.target.closest('button');
         if (!b || !this._modes || !this._modes.sel) return;
@@ -2771,6 +2789,10 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
         const st = this._hass.states[id];
         return st && !['unavailable', 'unknown'].includes(String(st.state || '').toLowerCase());
       }) || null;
+    }
+    _roomList() {
+      const areas = (this._hass && this._hass.areas) || {};
+      return (this._areas || []).filter((a) => areas[a]);
     }
     _syncMap() {
       const root = this.shadowRoot, box = root.querySelector('.mapwrap');
@@ -2865,6 +2887,10 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
         wheel.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === want));
       }
       const areas = h.areas || {}, list = (this._areas || []).filter((a) => areas[a]);
+      const maprooms = root.querySelector('.maprooms');
+      const chosen = this._rooms.size ? this._rooms : new Set(list);
+      const mapHtml = list.length ? `<button type="button" data-a="__all__" class="${this._rooms.size ? '' : 'on'}">${esc(T('vacuum.all_rooms', 'All Rooms'))}</button>` + list.map((a) => `<button type="button" data-a="${esc(a)}" class="${chosen.has(a) && this._rooms.size ? 'on' : ''}">${esc(areas[a].name)}</button>`).join('') : '';
+      if (maprooms && maprooms._html !== mapHtml) { maprooms._html = mapHtml; maprooms.innerHTML = mapHtml; }
       const cap = root.querySelector('.capb');
       cap.hidden = !list.length;
       cap.querySelector('b').textContent = T('vacuum.rooms', 'Rooms');
@@ -2925,8 +2951,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     @media (max-width: 768px) { .person .av { width: 120px; height: 120px; font-size: 44px; margin-top: 40px; } .person .pmap { height: 220px; } }
   `;
   const VEHICLE_CSS = `
-    :host { display:block; color:var(--primary-text-color); font-family:inherit; }
-    .vehicle { box-sizing:border-box; display:flex; flex-direction:column; gap:13px; padding:22px; min-height:0; --vehicle-accent:var(--hemma-color-teal,#00c3d0); --vehicle-accent-soft:rgba(0,195,208,.16); }
+    :host { display:block; width:100%; height:100%; color:var(--primary-text-color); font-family:inherit; }
+    .vehicle { box-sizing:border-box; display:flex; flex-direction:column; gap:13px; padding:22px; min-height:100%; height:100%; overflow:auto; --vehicle-accent:var(--hemma-color-teal,#00c3d0); --vehicle-accent-soft:rgba(0,195,208,.16); }
     .vehicle.battery-low { --vehicle-accent:var(--hemma-color-red,#ff453a); --vehicle-accent-soft:rgba(255,69,58,.18); }
     .vehicle.battery-mid { --vehicle-accent:var(--hemma-color-yellow,#ffd60a); --vehicle-accent-soft:rgba(255,214,10,.18); }
     .vehicle.battery-high { --vehicle-accent:var(--hemma-color-green,#30d158); --vehicle-accent-soft:rgba(48,209,88,.18); }
@@ -7706,11 +7732,17 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       void muted;
       return frame;
     };
-    // Every camera unless the section names its own, minus each device's recording twin, which is a clip, not a camera.
+    // Vacuum map cameras are implementation details for the vacuum popup, not
+    // cameras in the room. Keep them out of every camera strip and camera page.
+    const isVacuumMap = (id) => {
+      const v = String(id || '').replace(/^camera\./, '').toLowerCase();
+      return /(?:^|_)(?:map|map_data|wifi_map_\d+)$/.test(v) || /(?:vacuum|robo|aspirador).*map/.test(v);
+    };
+    // Every camera unless the section names its own, minus recording twins and vacuum maps.
     const list = (hass, S, opts) => {
       const st = (hass && hass.states) || {}, reg = (hass && hass.entities) || {};
-      const own = Array.isArray(S && S.cameras) ? S.cameras.filter((id) => st[id]) : [];
-      let ids = own.length ? own : Object.keys(st).filter((id) => id.startsWith('camera.') && !/record|snapshot/.test(id) && !(reg[id] && (reg[id].hidden || reg[id].hidden_by)));
+      const own = Array.isArray(S && S.cameras) ? S.cameras.filter((id) => st[id] && !isVacuumMap(id)) : [];
+      let ids = own.length ? own : Object.keys(st).filter((id) => id.startsWith('camera.') && !isVacuumMap(id) && !/record|snapshot/.test(id) && !(reg[id] && (reg[id].hidden || reg[id].hidden_by)));
       const area = opts && opts.area;
       if (area) ids = ids.filter((id) => norm(areaOf(hass, id)) === norm(area));
       return ids;
@@ -8679,7 +8711,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
   // send_key values. The live blueprint inputs are read below; this map keeps
   // the remote usable while that first read is in flight or if HA is offline.
   const HOMEKIT_BLUEPRINT_KEYS = {
-    up: 'KEY_UP+KEY_CHUP', down: 'KEY_DOWN+KEY_CHDOWN', right: 'KEY_RIGHT', left: 'KEY_LEFT',
+    up: 'KEY_UP', down: 'KEY_DOWN', right: 'KEY_RIGHT', left: 'KEY_LEFT',
     select: 'KEY_ENTER', back: 'KEY_RETURN', information: 'KEY_HOME', playpause: 'KEY_PLAY'
   };
   const REMOTE_KEYS = {
@@ -8813,7 +8845,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .rring.down .rq { background: conic-gradient(from -45deg, rgba(var(--hv-pk, 255,255,255),0.1) 0 90deg, transparent 0); transition: none; }
     .rpage .rring .rok { background: #2a2a2c; background-image: none; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.06); }
     .rpage .rring .rok::before { display: none; }
-    .rring .ra { position: absolute; width: 16px; height: 16px; color: rgba(var(--hv-pk, 255,255,255),0.75); pointer-events: none; }
+    .rring .ra { position: absolute; width: 16px; height: 16px; color: rgba(var(--hv-pk, 255,255,255),0.75); pointer-events: auto; cursor: pointer; }
     .rring .ra svg { display: block; width: 100%; height: 100%; }
     .rring .au { left: calc(50% - 8px); top: 9%; } .rring .ad { left: calc(50% - 8px); bottom: 9%; transform: rotate(180deg); }
     .rring .al { top: calc(50% - 8px); left: 9%; transform: rotate(-90deg); } .rring .ar { top: calc(50% - 8px); right: 9%; transform: rotate(90deg); }
@@ -9276,11 +9308,14 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const keyFrom = (value) => {
         const list = Array.isArray(value) ? value : [value];
         for (const action of list) {
-          const media = action && action.data && action.data.media;
-          if (media && media.media_content_type === 'send_key' && media.media_content_id) return String(media.media_content_id);
-          if (action && action.service_data && action.service_data.media) {
-            const m = action.service_data.media;
-            if (m.media_content_type === 'send_key' && m.media_content_id) return String(m.media_content_id);
+          if (!action || typeof action !== 'object') continue;
+          const media = (action.data && action.data.media) || (action.service_data && action.service_data.media);
+          const type = media && media.media_content_type || action.data && action.data.media_content_type || action.service_data && action.service_data.media_content_type;
+          const id = media && media.media_content_id || action.data && action.data.media_content_id || action.service_data && action.service_data.media_content_id;
+          if (type === 'send_key' && id) return String(id);
+          for (const nested of [action.sequence, action.data && action.data.sequence, action.service_data && action.service_data.sequence, action.actions]) {
+            const found = keyFrom(nested);
+            if (found) return found;
           }
         }
         return '';
@@ -9456,7 +9491,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     _remotePage() {
       return `<div class="rpage${document.documentElement.classList.contains('hemma-hv') ? ' hv' : ''}" data-hemma-nodismiss><div class="rtop"><button type="button" class="rcb rclose gl" aria-label="${esc(T('ui.back', 'Back'))}">${RM_I.chev}</button>`
         + `<div class="rdev gl" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rtv">${RM_I.atv}</span><b></b></div><button type="button" class="rcb rpow gl" aria-label="${esc(T('media.power', 'Power'))}">${MD_I.power}</button></div>`
-        + `<div class="rinputs" aria-label="${esc(T('media.inputs', 'Inputs'))}"></div><div class="rlist"></div><div class="rpad" tabindex="0" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rglow"></span><span class="rhint">${esc(T('media.remote_hint', 'Swipe to move · tap to select'))}</span>`
+        + `<div class="rinputs" aria-label="${esc(T('media.inputs', 'Inputs'))}"></div><div class="rlist"></div><div class="rpad" tabindex="0" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rglow"></span><span class="rhint">${esc(T('media.remote_hint', 'Use the arrows · tap the center to select'))}</span>`
         + `<span class="rring"><i class="rq"></i>${['au', 'ar', 'ad', 'al'].map((c) => `<b class="ra ${c}"><svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>`).join('')}<span class="rok gl"></span></span>`
         + `<button type="button" class="rsk rskb" data-notip aria-label="${esc(T('media.back_10', 'Back 10 seconds'))}">${MD_I.b10n}</button><button type="button" class="rsk rskf" data-notip aria-label="${esc(T('media.forward_10', 'Forward 10 seconds'))}">${MD_I.f10n}</button></div>`
         + `<div class="rvol"></div>`
@@ -9472,12 +9507,15 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       // A TV card owns one remote. Never carry a previously selected player
       // into the next render or expose a second remote selector in the header.
       this._rmp = this._config.entity;
-      this._blueprintKeysFor(this._rmp);
+      const blueprintRead = this._blueprintKeysFor(this._rmp);
+      if (blueprintRead && typeof blueprintRead.then === 'function') blueprintRead.then(() => { if (this.isConnected) this._paintRemote(); }).catch(() => {});
       const plat = () => {
         const ent = (this._hass.entities || {})[this._rid] || {};
         return ent.platform || (/^remote\.tv_/i.test(this._rid || '') ? 'homekit' : '');
       };
       const send = (cmd, hold) => {
+        const pending = this._bpPending && this._bpPending[this._rmp];
+        if (pending && !(this._bpKeys && this._bpKeys[this._rmp])) return pending.then(() => send(cmd, hold));
         const blueprint = this._bpKeys && this._bpKeys[this._rmp], isBlueprintTv = !!blueprint || /^media_player\.tv_/i.test(this._rmp || '');
         if (isBlueprintTv) {
           const key = (blueprint || HOMEKIT_BLUEPRINT_KEYS)[cmd];
@@ -9545,14 +9583,10 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         } else if ((REMOTE_KEYS[plat()] || {}).skip_backward) send(d < 0 ? 'skip_backward' : 'skip_forward');
       };
       ['rskb', 'rskf'].forEach((c, i) => { const b = page.querySelector('.' + c); b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.onclick = (e) => { e.stopPropagation(); skip(i ? 10 : -10); }; });
-      // Each 36px of travel is one step, so a long swipe moves several; a short touch selects.
-      const pad = page.querySelector('.rpad'), glow = pad.querySelector('.rglow');
-      let g = null;
-      const at = (e) => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-      // Press and hold selects with a hold, as the Siri Remote's click does (menus, rearranging); a swipe that stops and holds keeps moving that way.
-      const stop = () => { if (!g) return; clearTimeout(g.ht); clearInterval(g.rep); clearTimeout(g.rt); };
-      // With a mouse there is nothing to swipe: on a Mac the pad is the Siri Remote's clickpad ring instead.
-      const ringMode = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches && !page.classList.contains('full');
+      // The directional buttons are explicit controls.  The touch panel must
+      // not interpret a swipe as repeated commands: it caused up/down to be
+      // sent twice and made the TV appear to jump through menus.
+      const pad = page.querySelector('.rpad');
       const ring = pad.querySelector('.rring');
       let rh = null;
       const zone = (e) => {
@@ -9581,43 +9615,24 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       });
       ring.addEventListener('pointerup', (e) => { blockPadEvent(e); if (rh && rh.q === 'ok' && !rh.held) send('select'); rstop(); });
       ring.addEventListener('pointercancel', (e) => { blockPadEvent(e); rstop(); });
-      pad.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && ringMode()) return;
-        blockPadEvent(e);
-        try { pad.setPointerCapture(e.pointerId); } catch (_) {}
-        const [x, y] = at(e);
-        stop();
-        g = { x0: x, y0: y, ax: x, ay: y, moved: false, held: false, t: Date.now(), dir: null };
-        glow.style.left = x + 'px'; glow.style.top = y + 'px';
-        pad.classList.add('down');
-        g.ht = setTimeout(() => { if (g && !g.moved) { g.held = true; pad.classList.add('hold'); send('select', true); } }, 550);
+      const arrowCmd = { au: 'up', ar: 'right', ad: 'down', al: 'left' };
+      ring.querySelectorAll('.ra').forEach((button) => {
+        const cmd = arrowCmd[[...button.classList].find((name) => arrowCmd[name])];
+        if (!cmd) return;
+        button.setAttribute('role', 'button');
+        button.setAttribute('tabindex', '0');
+        button.addEventListener('pointerdown', (e) => { blockPadEvent(e); button.classList.add('down'); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((event) => button.addEventListener(event, () => button.classList.remove('down')));
+        button.onclick = (e) => { e.stopPropagation(); send(cmd); };
+        button.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send(cmd); } };
       });
-      pad.addEventListener('pointermove', (e) => {
-        blockPadEvent(e);
-        if (!g) return;
-        const [x, y] = at(e);
-        glow.style.left = x + 'px'; glow.style.top = y + 'px';
-        const dx = x - g.ax, dy = y - g.ay;
-        if (!g.moved && Math.hypot(x - g.x0, y - g.y0) > 12) clearTimeout(g.ht);
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 36) return;
-        g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-        send(g.dir);
-        g.ax = x; g.ay = y; g.moved = true;
-        clearInterval(g.rep); clearTimeout(g.rt);
-        const gg = g;
-        g.rt = setTimeout(() => { gg.rep = setInterval(() => { if (g === gg) send(gg.dir); }, 220); }, 450);
-      });
-      const up = (e) => {
-        blockPadEvent(e);
-        if (!g) return;
-        const [x, y] = at(e);
-        stop();
-        if (!g.moved && !g.held && Math.hypot(x - g.x0, y - g.y0) < 12) send('select');
-        g = null;
-        pad.classList.remove('down', 'hold');
-      };
-      pad.addEventListener('pointerup', up);
-      pad.addEventListener('pointercancel', (e) => { blockPadEvent(e); stop(); g = null; pad.classList.remove('down', 'hold'); });
+      const ok = ring.querySelector('.rok');
+      if (ok) {
+        ok.setAttribute('role', 'button'); ok.setAttribute('tabindex', '0');
+        ok.addEventListener('pointerdown', blockPadEvent);
+        ok.addEventListener('pointerup', blockPadEvent);
+        ok.onclick = (e) => { e.stopPropagation(); send('select'); };
+      }
       const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'select', ' ': 'select' };
       pad.addEventListener('keydown', (e) => {
         if (KEYS[e.key]) { e.preventDefault(); send(KEYS[e.key]); }
