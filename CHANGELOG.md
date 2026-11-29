@@ -10,7 +10,7 @@
 
 ### Camera live streams
 
-- Fix the camera popup so it keeps Home Assistant's supported `picture-entity` stream wrapper instead of constructing `ha-camera-stream` directly. This restores live video negotiation while keeping the snapshot underneath during connection.
+- Use the local go2rtc player for live camera popups when the Home Assistant camera entity only exposes a refreshed `entity_picture`. The popup now opens the camera's real WebRTC stream and keeps the Home Assistant snapshot path as the fallback for cameras without a go2rtc source.
 
 ### Stable tile positions in Studio
 

@@ -7468,6 +7468,14 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       if (this._feeds[key]) return this._feeds[key];
       const f = this._feeds[key] = { el: document.createElement('div') };
       f.el.className = 'feed';
+      if (live) {
+        const direct = CAMS.directLive(this._hass, id, true);
+        if (direct) {
+          f.card = direct;
+          f.el.appendChild(direct);
+          return f;
+        }
+      }
       (async () => {
         let helpers = null;
         for (let i = 0; i < 100 && !window.loadCardHelpers; i++) await new Promise((r) => setTimeout(r, 50));
@@ -7481,7 +7489,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       return f;
     }
     _video(root) {
-      const walk = (n) => { if (!n) return null; const v = n.querySelector && n.querySelector('video'); if (v) return v; for (const k of (n.querySelectorAll ? n.querySelectorAll('*') : [])) { if (k.shadowRoot) { const x = walk(k.shadowRoot); if (x) return x; } } return null; };
+      const walk = (n) => { if (!n) return null; const v = n.querySelector && n.querySelector('video'); if (v) return v; const frame = n.querySelector && n.querySelector('iframe[data-hemma-go2rtc]'); if (frame) return frame; for (const k of (n.querySelectorAll ? n.querySelectorAll('*') : [])) { if (k.shadowRoot) { const x = walk(k.shadowRoot); if (x) return x; } } return null; };
       return walk(root);
     }
     _build() {
@@ -7624,7 +7632,8 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
   if (!customElements.get('hemma-camera-panel')) customElements.define('hemma-camera-panel', HemmaCameraPanel);
 
   // The Cameras section, the Cameras page and the full-screen camera.
-  // Mounted inside home-assistant: HA's camera stream takes its connection from that page's context and renders nothing outside it.
+  // Mounted inside Home Assistant.  Live feeds prefer the local go2rtc
+  // player because the legacy HA camera entities may only expose snapshots.
   const camHost = () => { const ha = document.querySelector('home-assistant'); return (ha && ha.shadowRoot) || document.body; };
   const CAMS = (() => {
     const findRoot = () => {
@@ -7651,6 +7660,52 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       return aid ? ((((hass.areas || {})[aid]) || {}).name || null) : null;
     };
     const norm = (s) => String(s || '').trim().toLowerCase();
+    // These cameras are restreamed by the local go2rtc add-on.  The HA
+    // entities currently come from the legacy `mjpeg` platform and expose a
+    // fresh entity_picture, but no usable HA camera stream.  Keep the map
+    // here deliberately explicit: it prevents guessing a source name from a
+    // translated friendly name and lets the rest of Hemma use one live-feed
+    // path for the kiosk and desktop views.
+    const GO2RTC_STREAMS = Object.freeze({
+      'camera.alicia_ali': 'Ali',
+      'camera.alicia_closet_ali': 'Closet Ali',
+      'camera.comum_corredor': 'Corredor',
+      'camera.escritorio_escritorio': 'Escritorio',
+      'camera.estoque_estoque': 'Estoque',
+      'camera.externo_frente_portas': 'Portas',
+      'camera.externo_frente_rua': 'Rua',
+      'camera.externo_piscina_piscina': 'Piscina',
+      'camera.garage_garagem': 'Garagem',
+    });
+    const go2rtcStream = (hass, id) => {
+      const st = hass && hass.states && hass.states[id], attrs = (st && st.attributes) || {};
+      return attrs.go2rtc_stream || attrs.go2rtc_source || GO2RTC_STREAMS[id] || null;
+    };
+    const go2rtcPageUrl = (stream) => {
+      try {
+        const u = new URL(window.location.href);
+        u.protocol = 'http:';
+        u.port = '1984';
+        u.pathname = '/stream.html';
+        u.search = new URLSearchParams({ src: stream, mode: 'webrtc', background: 'false' }).toString();
+        u.hash = '';
+        return u.toString();
+      } catch (_) { return `http://${window.location.hostname}:1984/stream.html?src=${encodeURIComponent(stream)}&mode=webrtc&background=false`; }
+    };
+    const directLive = (hass, id, muted = true) => {
+      const stream = go2rtcStream(hass, id);
+      if (!stream) return null;
+      const frame = document.createElement('iframe');
+      frame.title = nameOf(hass, id, null);
+      frame.allow = 'autoplay; fullscreen; microphone; camera';
+      frame.referrerPolicy = 'no-referrer';
+      frame.loading = 'eager';
+      frame.dataset.hemmaGo2rtc = stream;
+      frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#000;';
+      frame.src = go2rtcPageUrl(stream);
+      void muted;
+      return frame;
+    };
     // Every camera unless the section names its own, minus each device's recording twin, which is a clip, not a camera.
     const list = (hass, S, opts) => {
       const st = (hass && hass.states) || {}, reg = (hass && hass.entities) || {};
@@ -7741,6 +7796,12 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     const live = async (hass, id, quiet) => {
       const el = document.createElement('div');
       el.className = 'feed';
+      const direct = directLive(hass, id, true);
+      if (direct) {
+        el.appendChild(direct);
+        void quiet;
+        return { el, card: direct };
+      }
       for (let i = 0; i < 100 && !window.loadCardHelpers; i++) await new Promise((r) => setTimeout(r, 50));
       let helpers = null;
       try { helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null; } catch (_) {}
@@ -7766,7 +7827,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       for (const k of (n.querySelectorAll ? n.querySelectorAll('*') : [])) if (k.shadowRoot) { const x = videoIn(k.shadowRoot); if (x) return x; }
       return null;
     };
-    return { settings, on, list, nameOf, clipOf, dead, motion, still, previewOf, age, shotAt, events, time, live, videoIn, areaOf, hassNow };
+    return { settings, on, list, nameOf, clipOf, dead, motion, still, previewOf, age, shotAt, events, time, live, videoIn, directLive, areaOf, hassNow };
   })();
   window.hemmaCams = CAMS;
 
