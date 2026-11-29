@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.27
+
+### Horizontal category dock and active summary filters
+
+- Moved category navigation out of the scrolling room sidebar into a fixed horizontal touch dock available in every room.
+- Raised the sidebar greeting summary and made the active lights and air-conditioner counters open filtered views containing only active devices.
+- Kept the dock aligned with the pushed sidebar and reserved bottom space so it does not cover category content.
+
 ## 2.5.19
 
 ### Volvo vehicle popup width

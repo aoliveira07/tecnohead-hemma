@@ -3960,6 +3960,12 @@ window.hemmaMenuGlass = {
       side.appendChild(foot);
       window.addEventListener('hemma-menu-ha', () => { foot.hidden = true; });
       this.shadowRoot.appendChild(side);
+      const dock = document.createElement('nav');
+      dock.className = 'category-dock';
+      dock.setAttribute('aria-label', _hemmaT('nav.categories', 'Categories'));
+      this.shadowRoot.appendChild(dock);
+      this._catDock = dock;
+      this._syncCategoryDock();
       const back = document.createElement('button');
       back.type = 'button';
       back.className = 'side-back';
@@ -4026,6 +4032,7 @@ window.hemmaMenuGlass = {
         this._setPushVars(P);
         els.forEach((el) => this._setPush(el, P));
         this._syncBack();
+        this._syncCategoryDock();
       };
       const up = (ev) => {
         if (ev && ev.pointerId !== id) return;
@@ -4035,6 +4042,7 @@ window.hemmaMenuGlass = {
         grip.classList.remove('drag');
         try { localStorage.setItem('hemma-side-w', String(w)); } catch (_) {}
         this.style.setProperty('--side-w', 'min(' + w + 'px, 45vw)');
+        this._syncCategoryDock();
       };
       window.addEventListener('pointermove', move, { capture: true, passive: false });
       window.addEventListener('pointerup', up, true);
@@ -4218,12 +4226,14 @@ window.hemmaMenuGlass = {
       return window.hemmaExpandLights((this._hass && this._hass.states) || {}, room, list);
     }
 
-    async _openCat(k, room, fromBadge, base) {
-      if (this._cat === k && (room || null) === (this._catRoom || null)) { this._closeCat(); return; }
+    async _openCat(k, room, fromBadge, base, activeOnly) {
+      const activeFilter = activeOnly === true ? k : null;
+      if (this._cat === k && (room || null) === (this._catRoom || null) && this._catActiveOnly === activeFilter) { this._closeCat(); return; }
       const fv = k === 'scenes' ? 'room_scenes' : k === 'home' ? 'all' : k;
       if (this._catPage) {
         this._cat = k;
         this._catRoom = room || null;
+        this._catActiveOnly = activeFilter;
         this._catLift = false;
         this._markSide();
         this._syncBack();
@@ -4236,6 +4246,7 @@ window.hemmaMenuGlass = {
       this._closeCat(true);
       this._cat = k;
       this._catRoom = room || null;
+      this._catActiveOnly = activeFilter;
       // From Home, or from a badge anywhere, the page lifts in; a sidebar category tapped in a room replaces it in place.
       const lift = !base && (this._activeIdx === 0 || !!fromBadge) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const fade = base === 'fade';
@@ -4319,7 +4330,7 @@ window.hemmaMenuGlass = {
           if (v === 'all' || v === 'none') { if (this._cat !== 'home') this._closeCat(); return; }
           if (v !== this._cat) {
             if (this._baseMode) this._catSwap = this._cat === 'home' ? 'rise' : 'swap';
-            this._cat = v; this._markSide(); this._syncBack(); this._fillCat(v);
+            this._cat = v; this._catActiveOnly = null; this._markSide(); this._syncBack(); this._fillCat(v);
           }
         });
       }
@@ -4524,10 +4535,64 @@ window.hemmaMenuGlass = {
       this._sortSoon();
       const F = window._hemmaFilter;
       const h = this._hass && F ? F.apply(this._hass) : this._hass;
-      if (!h) return;
+      if (!h) { this._applyCatActiveFilter(); return; }
       (this._catHead || []).concat(this._catCards || [], this._catWx || [], this._catChrome || []).forEach((el) => { try { el.hass = h; } catch (_) {} });
       if (this._catChips && this._roomKey) { try { this._catChips.hass = this._roomHass(h); } catch (_) {} }
       if (this._catChips) this._fitChipRow();
+      this._applyCatActiveFilter();
+    }
+
+    _catCardEntity(el) {
+      if (!el) return '';
+      let cfg = el._config || {};
+      try {
+        if (window.hemmaExpandedEntityConfig) cfg = window.hemmaExpandedEntityConfig(cfg) || cfg;
+      } catch (_) {}
+      const vars = cfg.variables || {};
+      const values = [cfg.entity, cfg.entity_id, vars.entity, vars.entity_id];
+      for (const value of values) {
+        const id = Array.isArray(value) ? value[0] : value;
+        if (typeof id === 'string' && id.indexOf('.') > 0) return id;
+      }
+      return '';
+    }
+
+    _catActiveIds(k) {
+      const states = (this._hass && this._hass.states) || {};
+      const ids = new Set();
+      Object.keys(states).forEach((id) => {
+        const state = String((states[id] && states[id].state) || '').toLowerCase();
+        if (k === 'lights' && id.indexOf('light.') === 0 && state === 'on') ids.add(id);
+        if (k === 'climate' && id.indexOf('climate.') === 0 && state && !['off', 'unknown', 'unavailable', 'none'].includes(state)) ids.add(id);
+      });
+      return ids;
+    }
+
+    _applyCatActiveFilter() {
+      const page = this._catPage;
+      const k = this._catActiveOnly;
+      if (!page) return;
+      page.classList.toggle('active-only', !!k);
+      const ids = k ? this._catActiveIds(k) : null;
+      (this._catCards || []).forEach((el) => {
+        if (!el || !el.isConnected) return;
+        const id = this._catCardEntity(el);
+        const relevant = !!id && ((k === 'lights' && id.indexOf('light.') === 0) || (k === 'climate' && id.indexOf('climate.') === 0));
+        const hide = !!(k && relevant && !ids.has(id));
+        if (hide) {
+          el.hidden = true;
+          el.classList.add('hemma-active-filter-hidden');
+        } else if (el.classList.contains('hemma-active-filter-hidden')) {
+          el.hidden = false;
+          el.classList.remove('hemma-active-filter-hidden');
+        }
+      });
+      page.querySelectorAll('.cat-sec').forEach((sec) => {
+        const grid = sec.querySelector('.cat-grid');
+        if (!grid) return;
+        const empty = !!k && ![...grid.children].some((el) => !el.hidden);
+        sec.classList.toggle('active-empty', empty);
+      });
     }
 
     _syncChips() {
@@ -4690,6 +4755,7 @@ window.hemmaMenuGlass = {
       else this._setH1(inner.querySelector('h1'), head1);
       page.classList.toggle('scenes', k === 'scenes');
       page.classList.toggle('home', k === 'home');
+      page.classList.toggle('active-only', this._catActiveOnly === k);
       const mini = this.shadowRoot.querySelector('.cat-mini');
       if (mini) mini.classList.toggle('home', k === 'home' && !this._roomBack());
       // Overview on a desktop runs smaller; the tablet keeps its touch sizes.
@@ -4795,6 +4861,7 @@ window.hemmaMenuGlass = {
           e.stopPropagation();
           if (c === this._cat) return;
           this._cat = c;
+          this._catActiveOnly = null;
           this._markSide();
           this._fillCat(c);
         });
@@ -6620,6 +6687,33 @@ window.hemmaMenuGlass = {
       return ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization', 'scenes'].filter((k) => have.has(k) || this._catHasContent(k));
     }
 
+    _syncCategoryDock() {
+      if (!this._catDock) return;
+      this._catDock.classList.toggle('pushed', !!(this._sideOpen && this._pushed));
+    }
+
+    _renderCategoryDock(cats) {
+      const dock = this._catDock;
+      if (!dock) return;
+      const ICON = { climate: 'fan', lights: 'light', presence: 'person',
+        media: 'media', security: 'lock-fill', energy: 'energy', organization: 'calendar', scenes: 'scenes' };
+      const EN = { climate: 'Climate', lights: 'Lights', presence: 'People', media: 'Media',
+        security: 'Security', energy: 'Energy', organization: 'Organization', scenes: 'Scenes' };
+      dock.innerHTML = '';
+      (cats || []).forEach((k) => {
+        const label = k === 'scenes' ? _hemmaT('nav.scenes', EN[k]) : _hemmaT('filter.' + k, EN[k]);
+        const cat = this._sideItem(ICON[k], label, this._cat === k, () => {
+          if (!this._pushed) this._closeSide();
+          this._openCat(k);
+        });
+        cat.dataset.cat = k;
+        cat.classList.add('side-cat', 'category-dock-item');
+        dock.appendChild(cat);
+      });
+      dock.hidden = !(cats && cats.length);
+      this._syncCategoryDock();
+    }
+
     _sceneCount() {
       if (!this._hass) return 0;
       try { return this._menuItems({ menu: 'scenes' }).length; } catch (_) { return 0; }
@@ -6663,9 +6757,16 @@ window.hemmaMenuGlass = {
       copy.appendChild(title);
       const stats = document.createElement('div');
       stats.className = 'side-summary-stats';
-      const stat = (icon, number, label) => {
-        const b = document.createElement('div');
+      const stat = (icon, number, label, category) => {
+        const b = document.createElement('button');
+        b.type = 'button';
         b.className = 'side-summary-stat';
+        b.dataset.summaryCat = category;
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (b.disabled) return;
+          this._openCat(category, null, true, undefined, true);
+        });
         const i = document.createElement('ha-icon');
         i.setAttribute('icon', icon);
         b.appendChild(i);
@@ -6676,10 +6777,10 @@ window.hemmaMenuGlass = {
         l.className = 'side-summary-label';
         b.appendChild(l);
         stats.appendChild(b);
-        return { value: v, label: l };
+        return { value: v, label: l, button: b };
       };
-      const climate = stat('mdi:fan', '', '');
-      const lights = stat('mdi:lightbulb-on-outline', '', '');
+      const climate = stat('mdi:fan', '', '', 'climate');
+      const lights = stat('mdi:lightbulb-on-outline', '', '', 'lights');
       copy.appendChild(stats);
       box.appendChild(copy);
       this._sideSummary = { box, photo, greeting, title, climate, lights };
@@ -6705,8 +6806,12 @@ window.hemmaMenuGlass = {
       s.title.textContent = (this._els[0] && this._els[0].label && this._els[0].label.textContent) || _hemmaT('nav.home', 'Home');
       s.climate.value.textContent = String(climate);
       s.climate.label.textContent = _hemmaT('summary.ac_on', 'AC on');
+      s.climate.button.disabled = climate === 0;
+      s.climate.button.setAttribute('aria-label', String(climate) + ' ' + s.climate.label.textContent);
       s.lights.value.textContent = String(lights);
       s.lights.label.textContent = _hemmaT('summary.lights_on', 'Lights on');
+      s.lights.button.disabled = lights === 0;
+      s.lights.button.setAttribute('aria-label', String(lights) + ' ' + s.lights.label.textContent);
       const ph = this._photoFor(0) || this._photoFor(this._activeIdx);
       if (ph && ph.url) {
         s.photo.style.backgroundImage = 'url("' + String(ph.url).replace(/"/g, '%22') + '")';
@@ -6785,23 +6890,7 @@ window.hemmaMenuGlass = {
         });
       }
       const cats = this._sideCategories();
-      if (cats.length) {
-        const group = this._sideSection(list, 'categories', _hemmaT('nav.categories', 'Categories'));
-        const ICON = { climate: 'fan', lights: 'light', presence: 'person',
-          media: 'media', security: 'lock-fill', energy: 'energy', organization: 'calendar', scenes: 'scenes' };
-        const EN = { climate: 'Climate', lights: 'Lights', presence: 'People', media: 'Media',
-          security: 'Security', energy: 'Energy', organization: 'Organization', scenes: 'Scenes' };
-        cats.forEach((k) => {
-          const label = k === 'scenes' ? _hemmaT('nav.scenes', EN[k]) : _hemmaT('filter.' + k, EN[k]);
-          const cat = this._sideItem(ICON[k], label, this._cat === k, () => {
-            if (!this._pushed) this._closeSide();
-            this._openCat(k);
-          });
-          cat.dataset.cat = k;
-          cat.classList.add('side-cat');
-          group.appendChild(cat);
-        });
-      }
+      this._renderCategoryDock(cats);
     }
 
     // Landscape folds rooms from the end once the pill reaches the chrome buttons' reserve.
@@ -7003,6 +7092,7 @@ window.hemmaMenuGlass = {
       this._placeClock(T, E);
       this._packFor(W || this._catLeft || 0);
       this._syncCatPush(!T);
+      this._syncCategoryDock();
       setTimeout(() => this._fitNP(), T + 60);
       setTimeout(() => this._sortSoon(true), T + 80);
       // Only when the sidebar moves: a room change pushes instantly, and re-rastering the blurred photo then blanks it mid-slide.
@@ -7671,7 +7761,7 @@ window.hemmaMenuGlass = {
 
     _markSide() {
       (this._sideRooms || []).forEach((r) => r.btn.classList.toggle('on', (!this._cat || this._cat === 'home') && r.idx === this._activeIdx));
-      if (this._sideList) this._sideList.querySelectorAll('.side-cat').forEach((b) => b.classList.toggle('on', b.dataset.cat === this._cat));
+      if (this.shadowRoot) this.shadowRoot.querySelectorAll('.side-cat').forEach((b) => b.classList.toggle('on', b.dataset.cat === this._cat));
     }
 
     _syncSideMotion() {
@@ -7829,6 +7919,7 @@ window.hemmaMenuGlass = {
       this._fillSide();
       this._sideOpen = true;
       side.classList.add('open');
+      this._syncCategoryDock();
       setTimeout(() => this._hvWx(), 420);
       this._syncSideStatus();
       this._statusTick = setInterval(() => this._syncSideStatus(), 15000);
@@ -7850,6 +7941,7 @@ window.hemmaMenuGlass = {
       const side = this._side;
       if (!side || !this._sideOpen || this._sideLocked()) return Promise.resolve();
       this._sideOpen = false;
+      this._syncCategoryDock();
       if (!this._baseMode && this._cat) this._closeCat();
       clearInterval(this._statusTick);
       document.removeEventListener('pointerdown', this._onAway, true);
@@ -7860,6 +7952,7 @@ window.hemmaMenuGlass = {
       const done = () => {
         if (this._sideOpen) return;
         side.classList.remove('open');
+        this._syncCategoryDock();
         this._placeIndicator(true);
       };
       this._pushView(false);
@@ -8691,13 +8784,45 @@ window.hemmaMenuGlass = {
           .route.toggle .gl { width: 21px; height: 16.5px; }
           .side-list {
             flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-            padding: 4px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+            padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
             -webkit-overflow-scrolling: touch; scrollbar-width: none;
           }
           .side-list::-webkit-scrollbar { display: none; }
+          .category-dock {
+            position: fixed; z-index: 58; left: 18px; right: 18px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            max-width: calc(100vw - 36px); min-height: 52px; padding: 6px 8px;
+            box-sizing: border-box; overflow-x: auto; overflow-y: hidden;
+            border: 0.5px solid rgba(255,255,255,0.14); border-radius: 30px;
+            background: color-mix(in srgb, var(--hv-bg-solid, rgba(28,28,32,0.74)) 82%, transparent);
+            -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25);
+            box-shadow: 0 10px 28px rgba(0,0,0,0.22), inset 0 0.5px 0 rgba(255,255,255,0.12);
+            scrollbar-width: none; transition: left .42s cubic-bezier(.32,.72,0,1), right .42s cubic-bezier(.32,.72,0,1);
+            pointer-events: auto; touch-action: pan-x;
+          }
+          .category-dock.pushed { left: calc(var(--side-w, min(264px, 38vw)) + 18px); }
+          .category-dock::-webkit-scrollbar { display: none; }
+          .category-dock[hidden] { display: none; }
+          .category-dock .category-dock-item {
+            flex: 0 0 auto; width: auto; height: 40px; min-width: 0; margin: 0;
+            padding: 0 14px 0 11px; gap: 8px; border-radius: 20px;
+            font-size: 14px; font-weight: 600; background: rgba(255,255,255,0.08);
+            color: var(--hv-ink, #fff); white-space: nowrap;
+          }
+          .category-dock .category-dock-item + .category-dock-item { margin-top: 0; }
+          .category-dock .category-dock-item.on { background: rgba(255,255,255,0.94); color: #1c1c1e; }
+          .category-dock .category-dock-item .side-glyph { width: 21px; height: 21px; }
+          .category-dock .category-dock-item ha-icon { --mdc-icon-size: 21px; width: 21px; }
+          :host(.hv) .category-dock { min-height: 58px; padding: 7px 10px; gap: 10px; }
+          :host(.hv) .category-dock .category-dock-item { height: 44px; border-radius: 22px; font-size: 16px; }
+          :host(.hv) .category-dock .category-dock-item .side-glyph { width: 24px; height: 24px; }
+          :host(.hv) .category-dock .category-dock-item ha-icon { --mdc-icon-size: 24px; width: 24px; }
+          :host(.hv.compact) .category-dock { min-height: 52px; gap: 7px; }
+          :host(.hv.compact) .category-dock .category-dock-item { height: 38px; border-radius: 19px; padding-right: 11px; font-size: 13px; }
           .side-summary {
             display: grid; grid-template-columns: 1fr; gap: 8px;
-            margin: 2px 0 4px; padding: 10px; border: 0.5px solid rgba(255,255,255,0.12);
+            margin: 0 0 4px; padding: 10px; border: 0.5px solid rgba(255,255,255,0.12);
             border-radius: 20px; background: rgba(255,255,255,0.07);
             color: var(--hv-ink, #fff); overflow: hidden;
           }
@@ -8714,8 +8839,10 @@ window.hemmaMenuGlass = {
           .side-summary-stat {
             display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: 17px 14px;
             column-gap: 5px; align-items: center; min-width: 0; padding: 6px 7px; border-radius: 12px;
-            background: rgba(0,0,0,0.14); color: var(--hv-ink, #fff);
+            border: 0; font: inherit; text-align: left; cursor: pointer; background: rgba(0,0,0,0.14); color: var(--hv-ink, #fff);
           }
+          .side-summary-stat:disabled { cursor: default; opacity: .48; }
+          .side-summary-stat:not(:disabled):active { transform: scale(.98); }
           .side-summary-stat ha-icon { --mdc-icon-size: 18px; grid-row: 1 / span 2; color: var(--hemma-sidebar-icon, #33CFD9); }
           .side-summary-value { min-width: 0; font-size: 15px; line-height: 17px; font-weight: 700; }
           .side-summary-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hv-sub, rgba(255,255,255,0.58)); font-size: 10px; line-height: 14px; }
@@ -8831,7 +8958,7 @@ window.hemmaMenuGlass = {
           .cat.show { opacity: 1; transform: none; pointer-events: auto; }
           .cat-in {
             padding: calc(var(--hemma-chrome-row-top-tablet, 46px) + 51px + var(--hemma-nav-header-offset, var(--hemma-header-offset, 0px))) 22px
-              calc(40px + env(safe-area-inset-bottom, 0px)) var(--cat-gutter, 20px);
+              calc(112px + env(safe-area-inset-bottom, 0px)) var(--cat-gutter, 20px);
           }
           .cat-in { --hemma-anim-name: none; --hemma-anim-delay: -1s; --hemma-anim-duration: 0.001s; position: relative; }
           :host(.hv:not(.base)) .cat:not(.home) .cat-in { transition: padding-top .42s cubic-bezier(0.25, 0.1, 0.25, 1), translate .42s cubic-bezier(0.25, 0.1, 0.25, 1); }
@@ -8994,6 +9121,7 @@ window.hemmaMenuGlass = {
           .cat-grid > [data-hemma-size="large"] { grid-row: span 2; }
           /* button-card hides a card with the host's hidden attribute, which its own :host display outranks. */
           .cat-grid > [hidden] { display: none; }
+          .cat.active-only .cat-scene-sec, .cat.active-only .cat-sec.active-empty { display: none; }
           /* Room/category accessories stay in a deliberate horizontal rail. Their position never changes when a device turns on. */
           .cat-accessory-sec .cat-grid {
             display: flex; flex-wrap: nowrap; gap: 12px; overflow-x: auto; overflow-y: hidden;
