@@ -8,6 +8,11 @@
 
 ## Unreleased
 
+### Sidebar and accessory layout
+
+- Added a Portuguese-aware home summary to the sidebar with a greeting, room photo, active air-conditioner count, and active-light count.
+- Gave every room a stable fallback icon, added Cenas to the category navigation, and kept room accessories in touch-friendly horizontal rails so state changes do not reorder them.
+
 ### Camera live streams
 
 - Use the local go2rtc player for live camera popups when the Home Assistant camera entity only exposes a refreshed `entity_picture`. The popup now opens the camera's real WebRTC stream and keeps the Home Assistant snapshot path as the fallback for cameras without a go2rtc source.

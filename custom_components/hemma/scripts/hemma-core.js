@@ -3654,6 +3654,7 @@ window.hemmaMenuGlass = {
       }
       this._syncBadges();
       this._renderStatus();
+      if (this._sideOpen) this._renderSideSummary();
       this._syncOverview();
       this._preloadPhotos();
       if (this._cat === 'home' && (this._titleStale || Date.now() - (this._titleAt || 0) > 30000)) {
@@ -4905,9 +4906,14 @@ window.hemmaMenuGlass = {
         body.appendChild(empty);
         return false;
       }
-      const group = () => body.appendChild(Object.assign(document.createElement('div'), { className: 'cat-sec' }));
+      const group = (sec) => {
+        const box = Object.assign(document.createElement('div'), { className: 'cat-sec' });
+        if (sec && sec.scenes) box.classList.add('cat-scene-sec');
+        else if (sec) box.classList.add('cat-accessory-sec');
+        return body.appendChild(box);
+      };
       if (organization) {
-        const box = group();
+        const box = group({ name: 'organization' });
         const h = document.createElement('h2');
         h.textContent = _hemmaT('organization.title', 'Family calendar');
         box.appendChild(h);
@@ -4918,13 +4924,13 @@ window.hemmaMenuGlass = {
         try { cal.hass = this._hass; } catch (_) {}
         return true;
       }
-      if ((k === 'media' || k === 'home') && !scope && head.np && cards === this._catCards) { const g = group(); g._npHome = k === 'home'; this._mountNP(g, cfg, head.np, helpers); }
+      if ((k === 'media' || k === 'home') && !scope && head.np && cards === this._catCards) { const g = group({ name: 'now-playing' }); g._npHome = k === 'home'; this._mountNP(g, cfg, head.np, helpers); }
       // Cameras sit under Now Playing on Home, first in a room (its own cameras) and first on Security.
       const CS = cfg && cfg.hemma_cameras, CV = window.hemmaCams;
       if (CV && CV.on(CS) && ((k === 'home') || (k === 'security' && !scope && CS.security !== false))) {
         const ids = CV.list(this._hass, CS, k === 'home' && scope ? { area: scope } : null);
         if (ids.length) {
-          const box = group();
+          const box = group({ name: 'cameras' });
           const h = document.createElement('h2');
           h.className = 'cat-link';
           h.innerHTML = CAT_CHEV;
@@ -4947,7 +4953,7 @@ window.hemmaMenuGlass = {
         }
       }
       sections.forEach((sec) => {
-        const box = group();
+        const box = group(sec);
         if (sec.name && (!(k === 'home' && scope) || sec.bucket || sec.scenes)) {
           const h = document.createElement('h2');
           // On Home every section but Favorites leads somewhere, as the phone's headers do.
@@ -5005,7 +5011,7 @@ window.hemmaMenuGlass = {
         box.appendChild(grid);
       });
       if (devices) {
-        const box = group();
+        const box = group({ name: 'energy-devices' });
         const h = document.createElement('h2');
         h.textContent = _hemmaT('nav.energy_devices', 'Devices');
         box.appendChild(h);
@@ -6450,6 +6456,7 @@ window.hemmaMenuGlass = {
         if (c.card) walk(c.card);
       };
       ((cfg && cfg.views) || []).forEach((v, i) => { view = String(v.path || i); (v.cards || []).forEach(walk); });
+      this._renderSideSummary();
       this._photos = [...urls].map((u) => { const i = new Image(); i.src = u; if (i.decode) i.decode().catch(() => {}); return i; });
     }
 
@@ -6566,6 +6573,7 @@ window.hemmaMenuGlass = {
     }
 
     _catHasContent(k) {
+      if (k === 'scenes') return this._sceneCount() > 0;
       if (k === 'organization') {
         return !!(this._hass && Object.keys(this._hass.states || {}).some((id) => id.indexOf('calendar.') === 0 && this._hass.states[id]));
       }
@@ -6583,16 +6591,16 @@ window.hemmaMenuGlass = {
     }
 
     _sideCategories() {
-      const ALL = ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization'];
+      const ALL = ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization', 'scenes'];
       if (this._mobCfg) {
         const b = this._catHeadCards(this._mobCfg).badges;
         if (b) {
           const configured = b.variables && Array.isArray(b.variables.badge_order) && b.variables.badge_order.length
             ? b.variables.badge_order : ALL;
-          const order = configured.concat('organization');
+          const order = configured.concat('organization', 'scenes');
           const v = b.variables || {};
           return order.map((k) => (k === 'people' ? 'presence' : k)).filter((k, i, a) => ALL.indexOf(k) >= 0 && a.indexOf(k) === i
-            && v['show_' + (k === 'presence' ? 'people' : k)] !== false && this._catHasContent(k));
+            && (k === 'scenes' || v['show_' + (k === 'presence' ? 'people' : k)] !== false) && this._catHasContent(k));
         }
       } else if (this._hass && !this._mobCfgAsk) {
         this._mobCfgAsk = true;
@@ -6609,12 +6617,104 @@ window.hemmaMenuGlass = {
           if (t.indexOf('hemma_badge_' + k) >= 0 && el.getBoundingClientRect().width > 0) have.add(MAP[k]);
         }
       });
-      return ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization'].filter((k) => have.has(k) || this._catHasContent(k));
+      return ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization', 'scenes'].filter((k) => have.has(k) || this._catHasContent(k));
     }
 
     _sceneCount() {
       if (!this._hass) return 0;
       try { return this._menuItems({ menu: 'scenes' }).length; } catch (_) { return 0; }
+    }
+
+    _sideRoomGlyph(route, label) {
+      const explicit = String((route && route.glyph) || '').trim();
+      if (explicit && explicit !== 'default') return explicit;
+      const key = String(label || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const map = {
+        home: 'home', casa: 'home',
+        'externo frente': 'door-closed', frente: 'door-closed', entrada: 'door-closed',
+        comum: 'living-room', common: 'living-room', 'living room': 'living-room', sala: 'living-room',
+        cinema: 'tv', teatro: 'tv', media: 'tv',
+        cozinha: 'kitchen', kitchen: 'kitchen',
+        jantar: 'dining', dining: 'dining', 'dining room': 'dining',
+        escritorio: 'desktop', office: 'desktop', estudo: 'desktop',
+        estoque: 'fridge', despensa: 'fridge', storage: 'fridge',
+        alicia: 'bedroom', quarto: 'bedroom', dormitorio: 'bedroom', bedroom: 'bedroom', casal: 'bedroom',
+        garagem: 'garage-closed', garage: 'garage-closed',
+        'externo piscina': 'plant', piscina: 'plant', jardim: 'plant', garden: 'plant', patio: 'plant',
+      };
+      return map[key] || (route && route.icon) || 'home';
+    }
+
+    _makeSideSummary() {
+      const box = document.createElement('section');
+      box.className = 'side-summary';
+      box.setAttribute('aria-label', _hemmaT('summary.title', 'Resumo da casa'));
+      const photo = document.createElement('div');
+      photo.className = 'side-summary-photo';
+      photo.setAttribute('aria-hidden', 'true');
+      box.appendChild(photo);
+      const copy = document.createElement('div');
+      copy.className = 'side-summary-copy';
+      const greeting = document.createElement('div');
+      greeting.className = 'side-summary-greeting';
+      const title = document.createElement('div');
+      title.className = 'side-summary-title';
+      copy.appendChild(greeting);
+      copy.appendChild(title);
+      const stats = document.createElement('div');
+      stats.className = 'side-summary-stats';
+      const stat = (icon, number, label) => {
+        const b = document.createElement('div');
+        b.className = 'side-summary-stat';
+        const i = document.createElement('ha-icon');
+        i.setAttribute('icon', icon);
+        b.appendChild(i);
+        const v = document.createElement('span');
+        v.className = 'side-summary-value';
+        b.appendChild(v);
+        const l = document.createElement('span');
+        l.className = 'side-summary-label';
+        b.appendChild(l);
+        stats.appendChild(b);
+        return { value: v, label: l };
+      };
+      const climate = stat('mdi:fan', '', '');
+      const lights = stat('mdi:lightbulb-on-outline', '', '');
+      copy.appendChild(stats);
+      box.appendChild(copy);
+      this._sideSummary = { box, photo, greeting, title, climate, lights };
+      this._renderSideSummary();
+      return box;
+    }
+
+    _renderSideSummary() {
+      const s = this._sideSummary;
+      const hass = this._hass;
+      if (!s || !hass) return;
+      const states = hass.states || {};
+      let lights = 0, climate = 0;
+      Object.keys(states).forEach((id) => {
+        const state = String((states[id] && states[id].state) || '').toLowerCase();
+        if (id.indexOf('light.') === 0 && state === 'on') lights++;
+        if (id.indexOf('climate.') === 0 && state && !['off', 'unknown', 'unavailable', 'none'].includes(state)) climate++;
+      });
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? _hemmaT('greeting.morning', 'Good morning')
+        : hour < 18 ? _hemmaT('greeting.afternoon', 'Good afternoon') : _hemmaT('greeting.evening', 'Good evening');
+      s.greeting.textContent = greeting;
+      s.title.textContent = (this._els[0] && this._els[0].label && this._els[0].label.textContent) || _hemmaT('nav.home', 'Home');
+      s.climate.value.textContent = String(climate);
+      s.climate.label.textContent = _hemmaT('summary.ac_on', 'AC on');
+      s.lights.value.textContent = String(lights);
+      s.lights.label.textContent = _hemmaT('summary.lights_on', 'Lights on');
+      const ph = this._photoFor(0) || this._photoFor(this._activeIdx);
+      if (ph && ph.url) {
+        s.photo.style.backgroundImage = 'url("' + String(ph.url).replace(/"/g, '%22') + '")';
+        s.photo.classList.add('has-photo');
+      } else {
+        s.photo.style.backgroundImage = '';
+        s.photo.classList.remove('has-photo');
+      }
     }
 
     _fillSide() {
@@ -6629,6 +6729,7 @@ window.hemmaMenuGlass = {
       const list = this._sideList;
       if (!list) return;
       list.innerHTML = '';
+      this._sideSummary = null;
       const hass = this._hass;
       // The sidebar stays open and the room swaps beside it.
       const go = (idx) => () => {
@@ -6660,6 +6761,7 @@ window.hemmaMenuGlass = {
         return !!(hass && resolve(cfg.show, hass, false));
       };
       this._sideRooms = [];
+      list.appendChild(this._makeSideSummary());
       const rooms = [];
       this._els.forEach((el, i) => {
         if (i === 0 || this._isMenuRoute(el.route)) return;
@@ -6672,23 +6774,11 @@ window.hemmaMenuGlass = {
         this._sideRooms.push({ idx: 0, btn: home });
         list.appendChild(home);
       }
-      // Overview has the scenes on Home and in every room, so the sidebar leaves them out.
-      if (this._sceneCount() && !(this._baseMode || this._overview())) {
-        const sc = this._sideItem('scenes', _hemmaT('nav.scenes', 'Scenes'), this._cat === 'scenes', () => {
-          if (!this._pushed) this._closeSide();
-          this._openCat('scenes');
-        });
-        sc.dataset.cat = 'scenes';
-        sc.classList.add('side-cat');
-        list.appendChild(sc);
-      }
       if (rooms.length) {
         const group = this._sideSection(list, 'rooms', _hemmaT('nav.rooms', 'Rooms'));
         rooms.forEach((i) => {
           const el = this._els[i];
-          const auto = { 'living room': 'living-room', kitchen: 'kitchen', 'dining room': 'dining', dining: 'dining', bedroom: 'bedroom', office: 'desktop' };
-          const item = this._sideItem(el.route.glyph || auto[String(el.label.textContent).toLowerCase()]
-            || el.route.icon || 'default', el.label.textContent,
+          const item = this._sideItem(this._sideRoomGlyph(el.route, el.label.textContent), el.label.textContent,
             this._activeIdx === i, go(i), badgeOf(el.route));
           this._sideRooms.push({ idx: i, btn: item });
           group.appendChild(item);
@@ -6698,11 +6788,12 @@ window.hemmaMenuGlass = {
       if (cats.length) {
         const group = this._sideSection(list, 'categories', _hemmaT('nav.categories', 'Categories'));
         const ICON = { climate: 'fan', lights: 'light', presence: 'person',
-          media: 'media', security: 'lock-fill', energy: 'energy', organization: 'calendar' };
+          media: 'media', security: 'lock-fill', energy: 'energy', organization: 'calendar', scenes: 'scenes' };
         const EN = { climate: 'Climate', lights: 'Lights', presence: 'People', media: 'Media',
-          security: 'Security', energy: 'Energy', organization: 'Organization' };
+          security: 'Security', energy: 'Energy', organization: 'Organization', scenes: 'Scenes' };
         cats.forEach((k) => {
-          const cat = this._sideItem(ICON[k], _hemmaT('filter.' + k, EN[k]), this._cat === k, () => {
+          const label = k === 'scenes' ? _hemmaT('nav.scenes', EN[k]) : _hemmaT('filter.' + k, EN[k]);
+          const cat = this._sideItem(ICON[k], label, this._cat === k, () => {
             if (!this._pushed) this._closeSide();
             this._openCat(k);
           });
@@ -8604,6 +8695,37 @@ window.hemmaMenuGlass = {
             -webkit-overflow-scrolling: touch; scrollbar-width: none;
           }
           .side-list::-webkit-scrollbar { display: none; }
+          .side-summary {
+            display: grid; grid-template-columns: 1fr; gap: 8px;
+            margin: 2px 0 4px; padding: 10px; border: 0.5px solid rgba(255,255,255,0.12);
+            border-radius: 20px; background: rgba(255,255,255,0.07);
+            color: var(--hv-ink, #fff); overflow: hidden;
+          }
+          .side-summary-photo {
+            height: 62px; border-radius: 14px; background: linear-gradient(135deg, rgba(70,210,220,0.42), rgba(70,100,220,0.18));
+            background-position: center; background-size: cover; background-repeat: no-repeat;
+            box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.14); opacity: 0.95;
+          }
+          .side-summary-photo:not(.has-photo) { opacity: 0.75; }
+          .side-summary-copy { min-width: 0; }
+          .side-summary-greeting { font-size: 17px; line-height: 21px; font-weight: 700; letter-spacing: -0.02em; }
+          .side-summary-title { margin-top: 1px; color: var(--hv-sub, rgba(255,255,255,0.58)); font-size: 12px; line-height: 16px; }
+          .side-summary-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+          .side-summary-stat {
+            display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: 17px 14px;
+            column-gap: 5px; align-items: center; min-width: 0; padding: 6px 7px; border-radius: 12px;
+            background: rgba(0,0,0,0.14); color: var(--hv-ink, #fff);
+          }
+          .side-summary-stat ha-icon { --mdc-icon-size: 18px; grid-row: 1 / span 2; color: var(--hemma-sidebar-icon, #33CFD9); }
+          .side-summary-value { min-width: 0; font-size: 15px; line-height: 17px; font-weight: 700; }
+          .side-summary-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hv-sub, rgba(255,255,255,0.58)); font-size: 10px; line-height: 14px; }
+          :host(.compact) .side-summary { padding: 8px; border-radius: 17px; gap: 6px; }
+          :host(.compact) .side-summary-photo { height: 54px; border-radius: 12px; }
+          :host(.compact) .side-summary-greeting { font-size: 15px; line-height: 18px; }
+          :host(.compact) .side-summary-title { font-size: 11px; line-height: 14px; }
+          :host(.compact) .side-summary-stat { padding: 5px 6px; }
+          :host(.hv) .side-summary { background: var(--hv-side-on, rgba(255,255,255,0.10)); border-color: color-mix(in srgb, currentColor 18%, transparent); }
+          :host(.hv) .side-summary-stat { background: color-mix(in srgb, currentColor 8%, transparent); }
           .side-foot {
             flex: none; padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px));
             border-top: 0.5px solid rgba(255, 255, 255, 0.10);
@@ -8872,6 +8994,24 @@ window.hemmaMenuGlass = {
           .cat-grid > [data-hemma-size="large"] { grid-row: span 2; }
           /* button-card hides a card with the host's hidden attribute, which its own :host display outranks. */
           .cat-grid > [hidden] { display: none; }
+          /* Room/category accessories stay in a deliberate horizontal rail. Their position never changes when a device turns on. */
+          .cat-accessory-sec .cat-grid {
+            display: flex; flex-wrap: nowrap; gap: 12px; overflow-x: auto; overflow-y: hidden;
+            padding: 2px 0 8px; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+            scrollbar-width: none; touch-action: pan-x;
+          }
+          .cat-accessory-sec .cat-grid::-webkit-scrollbar { display: none; }
+          .cat-accessory-sec .cat-grid > * {
+            flex: 0 0 clamp(190px, 28vw, 280px); min-height: 88px; scroll-snap-align: start;
+          }
+          .cat-accessory-sec .cat-grid > [data-hemma-size="large"] {
+            flex-basis: clamp(250px, 36vw, 360px); min-height: 184px;
+          }
+          @media (pointer: coarse) {
+            .cat-accessory-sec .cat-grid { gap: 14px; padding-bottom: 10px; }
+            .cat-accessory-sec .cat-grid > * { flex-basis: clamp(210px, 34vw, 300px); min-height: 96px; }
+            .cat-accessory-sec .cat-grid > [data-hemma-size="large"] { flex-basis: clamp(270px, 42vw, 390px); min-height: 196px; }
+          }
           .cat-pane[hidden] { display: none !important; }
           /* Safari otherwise shifts the scroll when the page left behind a slide is taken away, carrying the first section under the header. */
           .cat { overflow-anchor: none; }
@@ -8920,7 +9060,7 @@ window.hemmaMenuGlass = {
           .cat-cams { margin: 0 -22px 0 calc(-1 * var(--cat-gutter, 20px)); --hemma-cam-pad: var(--cat-gutter, 20px); --hemma-cam-pad-r: 22px; --hemma-cam-w: var(--hv-cam-w, min(352px, 100%)); --hemma-cam-h: var(--hv-cam-h, 140px); --hemma-cam-r: 26px; }
           .cat.compact .cat-cams { --hemma-cam-w: var(--hv-cam-w, min(var(--cat-two-tiles, 366px), 332px, 100%)); --hemma-cam-r: 20px; }
           .cat-scenes-row > .cat-scenes { --hemma-rail-left: var(--cat-gutter, 20px); }
-          .cat-scenes { display: block; margin-top: 14px; --hemma-rail-left: 0px; --hemma-measured-safe-left: 0px;
+          .cat-scenes { display: block; margin-top: 14px; --hemma-rail-left: 0px; --hemma-measured-safe-left: 0px; --hemma-scene-tile-h: 72px;
             --hemma-scene-grid-cols: repeat(auto-fill, minmax(190px, 1fr)); --hemma-scene-grid-col-gap: 10px; --hemma-scene-grid-row-gap: 10px; }
           .cat-empty { margin-top: 40px; font-size: 17px; opacity: 0.6; }
           .cat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 560px)); gap: 10px; align-items: start; }
