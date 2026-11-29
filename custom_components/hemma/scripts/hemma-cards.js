@@ -8654,6 +8654,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
   };
   // Each TV integration names its remote keys differently; Hemma offers its remote only where it knows them (unlisted keys are sent as named).
   const RK = (u, d, l, r, ok, back, home) => ({ up: u, down: d, left: l, right: r, select: ok, back, home, home_hold: home });
+  const HOMEKIT_KEYS = Object.assign(RK('arrow_up', 'arrow_down', 'arrow_left', 'arrow_right', 'select', 'back', 'exit'), {
+    skip_backward: 'rewind', skip_forward: 'fast_forward', information: 'information'
+  });
   const REMOTE_KEYS = {
     apple_tv: { back: 'menu', home_hold: 'home_hold', skip_backward: 'skip_backward', skip_forward: 'skip_forward' },
     roku: { home_hold: 'home' },
@@ -8661,6 +8664,9 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     samsungtv: RK('KEY_UP', 'KEY_DOWN', 'KEY_LEFT', 'KEY_RIGHT', 'KEY_ENTER', 'KEY_RETURN', 'KEY_HOME'),
     philips_js: RK('CursorUp', 'CursorDown', 'CursorLeft', 'CursorRight', 'Confirm', 'Back', 'Home'),
     braviatv: RK('Up', 'Down', 'Left', 'Right', 'Confirm', 'Return', 'Home'),
+    homekit: HOMEKIT_KEYS,
+    homekit_controller: HOMEKIT_KEYS,
+    homekit_tv: HOMEKIT_KEYS,
   };
   // The Siri Remote glyph, and the remote page's buttons drawn to match it.
   const RM_I = {
@@ -8679,6 +8685,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     vup: '<svg viewBox="0 0 23.7927 17.2299"><path fill="currentColor" d="M20.0825 12.2981L20.0825 4.90469C20.0825 4.40535 19.7406 4.06759 19.2516 4.06759C18.7771 4.06759 18.4455 4.40746 18.4455 4.90469L18.4455 12.2981C18.4455 12.785 18.7771 13.1249 19.2516 13.1249C19.7406 13.1249 20.0825 12.7871 20.0825 12.2981ZM15.5828 9.41475L22.9659 9.41475C23.4528 9.41475 23.7927 9.08313 23.7927 8.60871C23.7927 8.11971 23.4549 7.77774 22.9659 7.77774L15.5828 7.77774C15.0731 7.77774 14.7436 8.11971 14.7436 8.60871C14.7436 9.08313 15.0856 9.41475 15.5828 9.41475Z"/><path fill="currentColor" d="M10.5281 17.2299C11.1628 17.2299 11.6271 16.7673 11.6271 16.1286L11.6271 1.16128C11.6271 0.532909 11.1628 0.00824052 10.5074 0.00824052C10.0512 0.00824052 9.7337 0.207415 9.23838 0.679929L5.07542 4.58583C5.01714 4.64411 4.93393 4.68149 4.84017 4.68149L2.0437 4.68149C0.720424 4.68149 0 5.40192 0 6.81835L0 10.4512C0 11.8552 0.720424 12.586 2.0437 12.586L4.84017 12.586C4.93393 12.586 5.01714 12.6151 5.07542 12.6734L9.23838 16.6182C9.6923 17.041 10.0719 17.2299 10.5281 17.2299Z"/></svg>',
     minus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10"/></svg>',
     plus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10M8 3v10"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5.2M12 7.2h.01"/></svg>',
   };
   const RM_CSS = `
     /* The remote and apps buttons are drawn in the controls' own dimmed color, and a press fills a circle behind them. No hover, no tooltip. */
@@ -8758,6 +8765,13 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .rdev em svg { width: 100%; height: 100%; display: block; }
     .rdev:not(.many) em { display: none; }
     .rdev:not(.many) { cursor: default; }
+    .rinputs { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; margin-top: 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .rinputs::-webkit-scrollbar { display: none; }
+    .rinputs:empty { display: none; }
+    .rinputs button { flex: 0 0 auto; min-width: 68px; height: 36px; padding: 0 15px; border-radius: 18px; background: rgba(var(--hv-pk, 255,255,255),0.10); color: rgba(var(--hv-pk2, 235,235,245),0.72); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .rinputs button.on { background: rgba(var(--hv-pk, 255,255,255),0.90); color: #1c1c1e; }
+    .rinputs button:active { background: rgba(var(--hv-pk, 255,255,255),0.24); }
+    .rinputs button.on:active { background: #fff; }
     .rlist { display: none; }
     .rring { display: none; position: absolute; left: 50%; top: 50%; height: min(236px, calc(100% - 8px)); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
       background: #1c1c1e; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.08); cursor: pointer; }
@@ -8813,7 +8827,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .rlb { width: var(--rl); height: var(--rl); border-radius: 50%; display: grid; place-items: center; }
     .rlb svg { width: 17px; height: 30px; transform: translateX(-1px); }
     /* Phone sizes: 56pt top row, the pad from 32pt under it, 84pt side buttons and a 110pt Back centered 50pt above the bottom edge. */
-    @media (max-width: 768px) { .rpage { --rc: 56px; --rs: 84px; --rl: 110px; --rpt: var(--rx-pt, 0px); padding: 0 16px var(--rx-pb, calc(max(16px, var(--sab, 0px)) + 16px)); } .rtop { gap: 16px; } .rpage .rdev { font-size: 20px; } .rdev em { width: 8px; height: 13px; } .rdev .rtv { width: 16px; height: 16px; } .rpad { margin-top: 32px; border-radius: 44px; } .rvol button { height: 44px; border-radius: 22px; } .rbtns { margin-top: 26px; padding: 0 0; } }
+    @media (max-width: 768px) { .rpage { --rc: 56px; --rs: 84px; --rl: 110px; --rpt: var(--rx-pt, 0px); padding: 0 16px var(--rx-pb, calc(max(16px, var(--sab, 0px)) + 16px)); } .rtop { gap: 16px; } .rpage .rdev { font-size: 20px; } .rdev em { width: 8px; height: 13px; } .rdev .rtv { width: 16px; height: 16px; } .rinputs { margin-top: 16px; } .rinputs button { height: 40px; border-radius: 20px; font-size: 15px; } .rpad { margin-top: 32px; border-radius: 44px; } .rvol button { height: 44px; border-radius: 22px; } .rbtns { margin-top: 26px; padding: 0 0; } }
   `;
   const RM_FULL_CSS = `
     :host { position: fixed; inset: 0; z-index: 2147483100; display: block; color: #fff; font-family: var(--hemma-font, -apple-system, system-ui, sans-serif); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -8822,6 +8836,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     .full .rtop { gap: 16px; touch-action: none; }
     .rpage.full .rdev { justify-self: center; width: min(300px, 100%); height: 56px; border-radius: 28px; font-size: 17px; }
     .full .rdev .rtv { width: 18px; height: 18px; }
+    .full .rinputs { width: min(528px, 100%); margin-top: 16px; }
 
     .full .rclose svg { transform: rotate(-90deg); }
     .full .rlist { display: block; flex: none; align-self: center; width: min(528px, 100%); height: 0; overflow: hidden; overscroll-behavior: contain; scrollbar-width: none; }
@@ -9076,7 +9091,11 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
   `;
   class HemmaMediaPanel extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
-    setConfig(c) { this._config = c || {}; this._sig = null; }
+    setConfig(c) {
+      const next = c || {};
+      if (!this._config || this._config.entity !== next.entity) this._remoteAutoOpened = false;
+      this._config = next; this._sig = null;
+    }
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; this._render(); }
     hemmaAnchor() { const el = this.shadowRoot && this.shadowRoot.querySelector('.slab'); return el ? { el, card: true } : null; }
@@ -9168,6 +9187,15 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const pick = Array.isArray(this._config.sources) ? this._config.sources.map(String).filter((x) => all.includes(x)) : [];
       return pick.length ? pick : all.length ? all : (Array.isArray(this._config.sources) ? this._config.sources.map(String) : []);
     }
+    _sourcesFor(id) {
+      if (!id || id === this._config.entity) return this._sources();
+      const st = this._hass && this._hass.states && this._hass.states[id], live = st && st.attributes && st.attributes.source_list;
+      let all = Array.isArray(live) ? live.map(String) : [];
+      if (!all.length) {
+        try { const kept = JSON.parse(localStorage.getItem('hemma_srcs:' + id) || 'null'); if (Array.isArray(kept)) all = kept.map(String); } catch (e) {}
+      }
+      return [...new Set(all)];
+    }
     // A Steam session, with the game's id to fetch its art by.
     _steam() {
       const src = this._config.src || {}, st = this._hass && this._hass.states['sensor.steam'];
@@ -9197,7 +9225,10 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     }
     _remoteFor(mp) {
       const h = this._hass, ents = h.entities || {}, dev = (ents[mp] || {}).device_id, S = h.states;
-      const same = Object.keys(S).filter((id) => id.indexOf('remote.') === 0 && S[id].state !== 'unavailable' && REMOTE_KEYS[(ents[id] || {}).platform]);
+      // HomeKit TVs expose a remote entity even when its state is `unknown` and
+      // its platform is not advertised by the entity registry. Keep the device
+      // and suffix matches usable so the TV remote is not hidden in Hemma.
+      const same = Object.keys(S).filter((id) => id.indexOf('remote.') === 0 && S[id].state !== 'unavailable');
       return (dev && same.find((id) => (ents[id] || {}).device_id === dev)) || same.find((id) => id === 'remote.' + String(mp).split('.')[1]) || null;
     }
     _tv() { const s = this._st(), a = (s && s.attributes) || {}; return a.device_class === 'tv' || /(^|_)(tv|apple_tv|shield)/.test(this._config.entity) || (a.source_list || []).length >= 3; }
@@ -9301,6 +9332,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       }
       const hero = mode === 'media' || mode === 'plex' || mode === 'activity';
       const rm = mode === 'plex' || mode === 'activity' || mode === 'gone' ? null : this._remoteFor(this._config.entity);
+      const openRemote = mode === 'tv' && !!rm && !this._remoteAutoOpened;
       this._rid = rm;
       this.classList.toggle('fullp', !!this._config.full);
       root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${SLAB_CSS}${MEDIA_CSS}${BIG_CSS}${RM_CSS}${CAPS_CSS}${FULLMED_CSS}</style><div class="wrap multi lst med${hero ? ' wash' : ''}">`
@@ -9347,18 +9379,21 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       }
       this._bind(root);
       root.querySelector('.wrap').addEventListener('load', () => requestAnimationFrame(() => this._fit()), true);
-      requestAnimationFrame(() => this._fit());
+      requestAnimationFrame(() => {
+        this._fit();
+        if (openRemote && !this._rlayer) { this._remoteAutoOpened = true; this._fullOpen(); }
+      });
     }
     _remotePage() {
       return `<div class="rpage${document.documentElement.classList.contains('hemma-hv') ? ' hv' : ''}" data-hemma-nodismiss><div class="rtop"><button type="button" class="rcb rclose gl" aria-label="${esc(T('ui.back', 'Back'))}">${RM_I.chev}</button>`
         + `<button type="button" class="rdev gl" data-notip><span class="rtv">${RM_I.atv}</span><b></b><em><svg viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.6 1.4 6.6 6.5l-5 5.1"/></svg></em></button><button type="button" class="rcb rpow gl" aria-label="${esc(T('media.power', 'Power'))}">${MD_I.power}</button></div>`
-        + `<div class="rlist"></div><div class="rpad" tabindex="0" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rglow"></span><span class="rhint">${esc(T('media.remote_hint', 'Swipe to move · tap to select'))}</span>`
+        + `<div class="rinputs" aria-label="${esc(T('media.inputs', 'Inputs'))}"></div><div class="rlist"></div><div class="rpad" tabindex="0" aria-label="${esc(T('media.remote', 'Remote'))}"><span class="rglow"></span><span class="rhint">${esc(T('media.remote_hint', 'Swipe to move · tap to select'))}</span>`
         + `<span class="rring"><i class="rq"></i>${['au', 'ar', 'ad', 'al'].map((c) => `<b class="ra ${c}"><svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>`).join('')}<span class="rok gl"></span></span>`
         + `<button type="button" class="rsk rskb" data-notip aria-label="${esc(T('media.back_10', 'Back 10 seconds'))}">${MD_I.b10n}</button><button type="button" class="rsk rskf" data-notip aria-label="${esc(T('media.forward_10', 'Forward 10 seconds'))}">${MD_I.f10n}</button></div>`
         + `<div class="rvol"></div>`
         + `<div class="rbtns"><button type="button" class="rsb rpp gl" aria-label="${esc(T('media.play', 'Play'))}">${RM_I.pp}</button>`
         + `<button type="button" class="rlb rbk gl" aria-label="${esc(T('ui.back', 'Back'))}">${RM_I.back}</button>`
-        + `<button type="button" class="rsb rhome gl" aria-label="${esc(T('media.home', 'Home'))}">${RM_I.tv}</button></div></div>`;
+        + `<button type="button" class="rsb rinfo gl" aria-label="${esc(T('media.info', 'Info'))}">${RM_I.info}</button></div></div>`;
     }
     // The remote page: a pad that moves by swipe and selects by tap, sending to the player's remote in Home Assistant.
     _bindRemote(root) {
@@ -9367,7 +9402,10 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const wrap = root.querySelector('.wrap');
       this._rmp = this._rmp || this._config.entity;
       const players = () => Object.keys(this._hass.states).filter((id) => id.indexOf('media_player.') === 0 && this._remoteFor(id) && (id === this._rmp || !this._rmDev(id).pod));
-      const plat = () => ((this._hass.entities || {})[this._rid] || {}).platform || '';
+      const plat = () => {
+        const ent = (this._hass.entities || {})[this._rid] || {};
+        return ent.platform || (/^remote\.tv_/i.test(this._rid || '') ? 'homekit' : '');
+      };
       const send = (cmd, hold) => this._rid && this._hass.callService('remote', 'send_command', Object.assign({ entity_id: this._rid, command: (REMOTE_KEYS[plat()] || {})[cmd] || cmd }, hold && plat() === 'apple_tv' ? { hold_secs: 1 } : {})).catch(() => {});
       // A long press does what holding the Siri Remote's button does; the tap that would follow is then dropped.
       const holdable = (el, tap, hold) => {
@@ -9417,7 +9455,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       page.querySelector('.rpow').onclick = () => { const x = st(); if (x) this._hass.callService('media_player', ['off', 'standby'].includes(x.state) ? 'turn_on' : 'turn_off', { entity_id: this._rmp }).catch(() => {}); };
       page.querySelector('.rpp').onclick = () => this._hass.callService('media_player', 'media_play_pause', { entity_id: this._rmp }).catch(() => {});
       holdable(page.querySelector('.rbk'), back, () => send('back', true));
-      holdable(page.querySelector('.rhome'), () => send('home'), () => send('home_hold'));
+      page.querySelector('.rinfo').onclick = (e) => { e.stopPropagation(); send('information'); };
       // Ten seconds by the player's own seek when it reports its place, else the Apple TV's skip.
       const skip = (d) => {
         const x = st(), a = (x && x.attributes) || {};
@@ -9604,9 +9642,32 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       page.querySelector('.rdev b').textContent = d.name || this._name();
       if (rtv._ic !== d.icon) { rtv._ic = d.icon; rtv.innerHTML = d.icon; }
       page.querySelector('.rdev').classList.toggle('many', Object.keys(this._hass.states).filter((id) => id.indexOf('media_player.') === 0 && this._remoteFor(id) && !this._rmDev(id).pod).length > 1);
+      const inputs = page.querySelector('.rinputs'), sources = this._sourcesFor(this._rmp);
+      if (inputs) {
+        const key = sources.join('|');
+        if (inputs._key !== key) {
+          inputs._key = key;
+          inputs.innerHTML = sources.map((src) => `<button type="button" data-src="${esc(src)}">${esc(src)}</button>`).join('');
+          inputs.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('pointerdown', (e) => e.stopPropagation());
+            b.onclick = (e) => {
+              e.stopPropagation();
+              const src = b.dataset.src, current = this._hass.states[this._rmp], ca = (current && current.attributes) || {};
+              try { localStorage.setItem('hemma_src:' + this._rmp, src); } catch (e2) {}
+              const wake = current && ['off', 'standby'].includes(current.state) && (Number(ca.supported_features) & MF.ON);
+              const turnOn = wake ? this._hass.callService('media_player', 'turn_on', { entity_id: this._rmp }).catch(() => {}) : Promise.resolve();
+              turnOn.then(() => this._hass.callService('media_player', 'select_source', { entity_id: this._rmp, source: src })).catch(() => {});
+              inputs.querySelectorAll('button').forEach((x2) => x2.classList.toggle('on', x2 === b));
+            };
+          });
+        }
+        let active = String(a.source || a.input_source || '').trim();
+        if (!active) { try { active = String(localStorage.getItem('hemma_src:' + this._rmp) || ''); } catch (e) {} }
+        inputs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(b.dataset.src) === active));
+      }
       page.querySelector('.rpow').style.visibility = f(MF.ON) || f(MF.OFF) ? '' : 'hidden';
       const xa = (x && x.attributes) || {}, seekable = (Number(xa.supported_features) & MF.SEEK) && Number(xa.media_duration) > 0;
-      const rplat = ((this._hass.entities || {})[this._rid] || {}).platform;
+      const rplat = ((this._hass.entities || {})[this._rid] || {}).platform || (/^remote\.tv_/i.test(this._rid || '') ? 'homekit' : '');
       page.querySelector('.rpad').classList.toggle('play', !!x && ['playing', 'paused'].includes(x.state) && !!(seekable || (REMOTE_KEYS[rplat] || {}).skip_backward));
       const vol = page.querySelector('.rvol'), level = f(MF.VOL) && a.volume_level != null && Number.isFinite(Number(a.volume_level)), step = f(1024), mute = f(MF.MUTE);
       const kind = (step || level ? 'v' : '') + (mute ? 'm' : '');

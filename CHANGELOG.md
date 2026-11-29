@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.28
+
+### TV remote with inputs
+
+- TV tiles with a matching Home Assistant remote now open directly into the full remote control.
+- Added the TV input/source buttons to the remote, including the active source and source switching.
+- Added HomeKit-compatible key names (`arrow_up`, `select`, `back`, `exit`, `information`, and related transport keys) so the existing Home Assistant TV automations/blueprints receive the same commands.
+- Added a dedicated Info button to the remote's bottom action row and kept TV remotes discoverable even when their entity state is `unknown`.
+
 ## 2.5.27
 
 ### Horizontal category dock and active summary filters
