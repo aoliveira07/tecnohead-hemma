@@ -7746,23 +7746,18 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       try { helpers = window.loadCardHelpers ? await window.loadCardHelpers() : null; } catch (_) {}
       if (!helpers) return { el };
       const pic = helpers.createCardElement({ type: 'picture-entity', entity: id, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' } });
-      // picture-entity forces its stream muted, and muted makes HA pick WebRTC, which carries no audio on Ring; the stream itself, unmuted, picks HLS with sound.
+      // Keep the supported picture-entity wrapper. It owns the camera-stream
+      // lifecycle and wires the entity/view into HA's current frontend API.
+      // Creating ha-camera-stream directly is version-sensitive: on recent HA
+      // releases it can render the last entity_picture while never starting a
+      // video because stateObj alone is not enough to configure the stream.
+      // `quiet` is retained for API compatibility; the popup applies mute to
+      // the video after HA has created it in _feedFor().
+      void quiet;
+      pic.style.cssText = 'display:block;width:100%;height:100%;';
+      el.appendChild(pic);
       pic.hass = hass;
-      await Promise.race([customElements.whenDefined('ha-camera-stream'), new Promise((r) => setTimeout(r, 3000))]);
-      let card = pic;
-      if (customElements.get('ha-camera-stream')) {
-        card = document.createElement('ha-camera-stream');
-        card.controls = false;
-        card.allowExoPlayer = false;
-        // A stream with sound only plays after a click; a background snapshot has none, so it opens muted.
-        card.muted = !!quiet;
-        card.stateObj = hass.states[id];
-        card.hass = hass;
-        card._hemmaId = id;
-        card.style.cssText = 'display:block;width:100%;height:100%;';
-      }
-      el.appendChild(card);
-      return { el, card };
+      return { el, card: pic };
     };
     const videoIn = (n) => {
       if (!n) return null;

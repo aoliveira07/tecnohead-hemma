@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+### Camera live streams
+
+- Fix the camera popup so it keeps Home Assistant's supported `picture-entity` stream wrapper instead of constructing `ha-camera-stream` directly. This restores live video negotiation while keeping the snapshot underneath during connection.
+
 ### Stable tile positions in Studio
 
 - Make Hemma Studio use the same stable-order default as the dashboard runtime. The editor preview no longer brings active tiles to the front unless `sort: true` is explicitly enabled.
