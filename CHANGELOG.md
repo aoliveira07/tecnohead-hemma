@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.37
+
+- Restore the normal compact icon/name profile for every non-camera device.
+- Keep camera previews as the only expanded entity cards.
+
 ## 2.5.36
 
 ### Stable device layout and full-screen controls

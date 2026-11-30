@@ -24,8 +24,9 @@ hemma_entity_actions:
       ]]]
     svg_path: /hemma_assets/icons
 
-    # Mirrored in hemma-core's HEMMA_TEMPLATE_SIZES, which reads the RAW config.
-    size: large
+    # Generic devices use the normal compact profile; cameras are the only
+    # entity cards that may be expanded by the dashboard runtime.
+    size: small
     show_button_names: true
 
     action_1_enabled: true

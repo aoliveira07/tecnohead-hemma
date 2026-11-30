@@ -1523,7 +1523,9 @@ window.hemmaMenuGlass = {
   };
 
   // Set outside the guard: a first-wins init would freeze this map at load.
-  window.HEMMA_TEMPLATE_SIZES.hemma_entity_actions = 'large';
+  // Generic device tiles use the normal compact profile. Camera previews are
+  // expanded separately by hemmaExpandedEntityConfig below.
+  window.HEMMA_TEMPLATE_SIZES.hemma_entity_actions = 'small';
 
   // Camera previews are intentionally the only expanded entity tiles. Other
   // devices remain compact so every room keeps its complete, stable layout.
@@ -1541,9 +1543,16 @@ window.hemmaMenuGlass = {
   };
 
   window.hemmaExpandedEntityConfig = function (cfg) {
-    if (!cfg || !window.hemmaIsExpandedEntity(cfg)) return cfg;
+    if (!cfg) return cfg;
+    const list = hemmaTemplateList(cfg);
+    const hemmaEntity = !!cfg.entity || list.some((name) => String(name).startsWith('hemma_'));
+    if (!hemmaEntity) return cfg;
     const out = JSON.parse(JSON.stringify(cfg));
-    out.variables = Object.assign({}, out.variables || {}, { size: 'large' });
+    out.variables = Object.assign({}, out.variables || {}, {
+      // Keep every non-camera device compact, even when a stale template or
+      // direct variable still requests the old expanded size.
+      size: window.hemmaIsExpandedEntity(cfg) ? 'large' : 'small',
+    });
     return out;
   };
 
@@ -1551,15 +1560,7 @@ window.hemmaMenuGlass = {
   if (typeof window.hemmaCardSize !== 'function') {
     window.hemmaCardSize = function (cfg) {
       if (!cfg) return 'small';
-      const direct = cfg.variables?.size;
-      if (direct) return String(direct).toLowerCase() === 'large' ? 'large' : 'small';
-      const list = hemmaTemplateList(cfg);
-      const sizes = window.HEMMA_TEMPLATE_SIZES || {};
-      for (const t of list) {
-        if (sizes[t] === 'large') return 'large';
-      }
-      if (window.hemmaIsExpandedEntity(cfg)) return 'large';
-      return 'small';
+      return window.hemmaIsExpandedEntity(cfg) ? 'large' : 'small';
     };
   }
 
