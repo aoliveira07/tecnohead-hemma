@@ -769,6 +769,7 @@ hemma_entity:
                   fan:          'var(--hemma-color-teal, #00C3D0)',
                   humidifier:   'var(--hemma-color-teal, #00C3D0)',
                   climate:      'var(--hemma-color-teal, #00C3D0)',
+                  water_heater: 'var(--hemma-color-orange, #FF9230)',
                   vacuum:       'var(--hemma-badge-vacuum-color, var(--hemma-color-orange, #FF9230))',
                   cover:        'var(--hemma-color-teal, #00c3d0)',
                   media_player: 'var(--hemma-color-teal, #00c3d0)',

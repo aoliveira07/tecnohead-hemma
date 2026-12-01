@@ -1652,6 +1652,7 @@ window.hemmaMenuGlass = {
       hemma_camera:        'security',
       hemma_doorbell:      'security',   // deprecated alias for hemma_camera
       hemma_cameras:       'security',
+      hemma_boiler:        'climate',
       hemma_vacuum:        'unfiltered',
       hemma_vehicle:       'unfiltered',
       hemma_plant:         'unfiltered',
@@ -16516,7 +16517,7 @@ window.hemmaMenuGlass = {
   }
 
   var TILE = { light: 'hemma_light', climate: 'hemma_thermostat', fan: 'hemma_fan', cover: 'hemma_cover',
-    humidifier: 'hemma_humidifier', lock: 'hemma_lock', media_player: 'hemma_media', camera: 'hemma_camera' };
+    humidifier: 'hemma_humidifier', water_heater: 'hemma_boiler', lock: 'hemma_lock', media_player: 'hemma_media', camera: 'hemma_camera' };
   var SENSOR_ICON = { temperature: 'temp-medium', humidity: 'humidity', aqi: 'aqi-medium', pm25: 'aqi-medium', pm10: 'aqi-medium',
     pm1: 'aqi-medium', volatile_organic_compounds: 'aqi-medium', volatile_organic_compounds_parts: 'aqi-medium',
     carbon_dioxide: 'co2', power: 'energy', energy: 'energy', door: 'door-closed', garage_door: 'door-closed',

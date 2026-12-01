@@ -3524,6 +3524,172 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     }
   }
   if (!customElements.get('hemma-thermostat-panel')) customElements.define('hemma-thermostat-panel', HemmaThermostatPanel);
+
+  // Boiler popup: water_heater is climate-like on the room grid, but it has
+  // two extra control paths (solar collection and electric backup). Keeping
+  // those paths in one panel avoids sending the user through HA's generic
+  // more-info dialog just to understand why the water is heating.
+  const BOILER_CSS = `
+    :host { display:block; min-height:100%; color:var(--hv-pi,#fff); font-family:var(--hemma-font,-apple-system,system-ui,sans-serif); user-select:none; -webkit-user-select:none; }
+    .wrap { box-sizing:border-box; min-height:var(--hemma-panel-h, 100svh); max-height:100svh; overflow-y:auto; scrollbar-width:none; padding:clamp(26px,5vh,60px) clamp(18px,4vw,54px) calc(28px + var(--sab,0px)); }
+    .wrap::-webkit-scrollbar { display:none; }
+    .panel { width:min(820px,100%); margin:0 auto; display:grid; gap:18px; }
+    .head { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 4px; }
+    .head .title { min-width:0; display:grid; gap:3px; }
+    .head b { font-size:clamp(24px,3vw,32px); line-height:1.05; font-weight:650; letter-spacing:-.02em; }
+    .head small { color:rgba(var(--hv-pk2,235,235,245),.68); font-size:14px; font-weight:600; }
+    .head .glyph { flex:none; width:52px; height:52px; border-radius:18px; background:var(--hemma-color-orange,#ff9230); -webkit-mask:var(--i) center/58% no-repeat; mask:var(--i) center/58% no-repeat; opacity:.95; }
+    .hero { display:grid; grid-template-columns:min-content minmax(0,1fr) auto; align-items:center; gap:18px; padding:22px; border-radius:30px; background:rgba(var(--hv-pd,0,0,0),.28); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12), 0 16px 40px -25px rgba(0,0,0,.7); }
+    .hero-icon { width:86px; height:86px; border-radius:26px; background:linear-gradient(145deg,rgba(255,146,48,.95),rgba(255,204,0,.78)); -webkit-mask:var(--i) center/58% no-repeat; mask:var(--i) center/58% no-repeat; box-shadow:0 12px 26px -16px rgba(255,146,48,.8); }
+    .hero-main { min-width:0; display:grid; gap:3px; }
+    .hero-main small { color:rgba(var(--hv-pk2,235,235,245),.68); font-size:13px; }
+    .hero-main strong { font-size:clamp(42px,7vw,72px); line-height:.98; font-weight:650; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .hero-main span { color:rgba(var(--hv-pk2,235,235,245),.78); font-size:15px; font-weight:600; }
+    .mode-pill { align-self:start; border-radius:999px; padding:9px 13px; background:rgba(255,146,48,.18); color:#ffd39e; font-size:13px; font-weight:650; white-space:nowrap; }
+    .metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .metric { min-width:0; min-height:78px; display:grid; grid-template-columns:min-content minmax(0,1fr); align-items:center; gap:10px; padding:12px 14px; border-radius:20px; background:rgba(var(--hv-pd,0,0,0),.22); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); }
+    .metric i { width:25px; height:25px; background:var(--hemma-color-orange,#ff9230); -webkit-mask:var(--i) center/contain no-repeat; mask:var(--i) center/contain no-repeat; }
+    .metric span { min-width:0; display:grid; gap:3px; }
+    .metric small { color:rgba(var(--hv-pk2,235,235,245),.62); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .metric b { font-size:15px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .section { display:grid; gap:10px; padding:18px; border-radius:26px; background:rgba(var(--hv-pd,0,0,0),.22); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); }
+    .section h2 { margin:0 2px 2px; font-size:16px; font-weight:650; }
+    .modes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+    .mode, .step, .aux { border:0; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .mode { min-height:50px; border-radius:17px; padding:8px 10px; background:rgba(var(--hv-pd,0,0,0),.3); color:rgba(var(--hv-pk2,235,235,245),.76); font-size:13px; font-weight:600; transition:filter .18s ease,background-color .18s ease; }
+    .mode.active { background:var(--hemma-color-orange,#ff9230); color:#fff; box-shadow:0 7px 18px -12px rgba(255,146,48,.9); }
+    .mode:hover, .step:hover, .aux:hover { filter:brightness(1.12); }
+    .target { display:grid; grid-template-columns:52px minmax(0,1fr) 52px; align-items:center; gap:12px; padding-top:4px; }
+    .step { width:52px; height:52px; border-radius:50%; background:rgba(var(--hv-pd,0,0,0),.34); font-size:28px; line-height:1; }
+    .target-copy { display:grid; text-align:center; gap:3px; }
+    .target-copy small { color:rgba(var(--hv-pk2,235,235,245),.62); font-size:12px; }
+    .target-copy b { font-size:27px; font-weight:650; font-variant-numeric:tabular-nums; }
+    .aux-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .aux { min-width:0; display:grid; grid-template-columns:min-content minmax(0,1fr) min-content; align-items:center; gap:10px; min-height:58px; padding:9px 12px; border-radius:18px; background:rgba(var(--hv-pd,0,0,0),.3); text-align:left; }
+    .aux i { width:24px; height:24px; background:var(--hemma-color-orange,#ff9230); -webkit-mask:var(--i) center/contain no-repeat; mask:var(--i) center/contain no-repeat; }
+    .aux span { min-width:0; display:grid; gap:2px; }
+    .aux b { font-size:13px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .aux small { color:rgba(var(--hv-pk2,235,235,245),.65); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .aux em { font-style:normal; color:rgba(var(--hv-pk2,235,235,245),.45); font-size:11px; }
+    @media (max-width:700px) { .metrics { grid-template-columns:1fr 1fr; } .modes { grid-template-columns:1fr 1fr; } .hero { grid-template-columns:min-content minmax(0,1fr); } .mode-pill { grid-column:2; justify-self:start; } }
+    @media (max-width:480px) { .hero { padding:17px; gap:12px; } .hero-icon { width:68px; height:68px; border-radius:21px; } .metrics,.aux-grid { grid-template-columns:1fr; } .section { padding:14px; } }
+  `;
+  const boilerText = (v) => String(v == null ? '' : v).trim();
+  const boilerNumber = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const boilerTemp = (st, fallback) => {
+    const n = boilerNumber(st?.state ?? st);
+    if (n == null) return fallback || '—';
+    const unit = st?.attributes?.unit_of_measurement || '°C';
+    return `${Math.round(n)}${unit}`;
+  };
+  const boilerOnOff = (st) => {
+    const v = boilerText(st?.state).toLowerCase();
+    if (['on','open','opening','active','ligado','aberto'].includes(v)) return T('boiler.on', 'On');
+    if (['off','closed','inactive','desligado','fechado'].includes(v)) return T('boiler.off', 'Off');
+    return st ? boilerText(st.state) : '—';
+  };
+  const boilerSolarStatus = (st) => {
+    const v = boilerText(st?.state).toLowerCase();
+    if (['on','open','opening','active','ligado','aberto'].includes(v)) return T('boiler.solar_open', 'Open');
+    if (['off','closed','inactive','desligado','fechado'].includes(v)) return T('boiler.solar_closed', 'Closed');
+    return st ? boilerText(st.state) : '—';
+  };
+  class HemmaBoilerPanel extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }); }
+    setConfig(c) { this._config = c || {}; this._built = false; }
+    getCardSize() { return 10; }
+    set hass(h) { this._hass = h; if (!this._built) this._build(); else this._paint(); }
+    _st() { return this._hass?.states?.[this._config.entity]; }
+    _companion(key, domain, suffix) {
+      const explicit = boilerText(this._config[key]);
+      if (explicit && this._hass.states[explicit]) return explicit;
+      const id = boilerText(this._config.entity).replace(/^[^.]+\./, '').replace(/_boiler$/i, '');
+      const candidate = `${domain}.${id}${suffix || ''}`;
+      if (this._hass.states[candidate]) return candidate;
+      const needle = `${id.replace(/_/g, ' ')} ${(suffix || '').replace(/^_/, '').replace(/_/g, ' ')}`.trim().toLowerCase();
+      return Object.keys(this._hass.states).find((eid) => eid.startsWith(`${domain}.`) && eid.replace(/_/g, ' ').toLowerCase().includes(needle)) || '';
+    }
+    _ids() {
+      return {
+        current: this._companion('entity_current_temp', 'sensor', '_temperatura_boiler'),
+        collector: this._companion('entity_collector_temp', 'sensor', '_temperatura_coletor'),
+        targetSupport: this._companion('entity_target_support', 'sensor', '_temperatura_alvo_apoio_eletrico'),
+        solar: this._companion('entity_solar', 'switch', '_solar'),
+        solarState: this._companion('entity_solar_state', 'binary_sensor', '_solar'),
+        electric: this._companion('entity_electric_support', 'switch', '_apoio_eletrico'),
+        solarLimit: this._companion('entity_solar_limit', 'number', '_limite_solar'),
+      };
+    }
+    _mode() { const st = this._st(); return boilerText(st?.attributes?.operation_mode || st?.state); }
+    _build() {
+      if (!this._hass || !this._st()) return;
+      this._built = true;
+      const st = this._st(), a = st.attributes || {}, modes = Array.isArray(a.operation_list) && a.operation_list.length ? a.operation_list : ['Desligado','Ligado','Automático','Econômico'];
+      const root = this.shadowRoot;
+      root.innerHTML = `<style>${BOILER_CSS}</style><div class="wrap"><div class="panel">
+        <header class="head"><div class="title"><b></b><small></small></div><i class="glyph" data-icon="hot_water"></i></header>
+        <section class="hero"><i class="hero-icon" data-icon="hot_water"></i><div class="hero-main"><small>${esc(T('boiler.current_temp','Current temperature'))}</small><strong class="current"></strong><span class="target-line"></span></div><span class="mode-pill"></span></section>
+        <section class="metrics">
+          <div class="metric"><i data-icon="thermostat"></i><span><small>${esc(T('boiler.target','Target temperature'))}</small><b data-value="target"></b></span></div>
+          <div class="metric"><i data-icon="temp-medium"></i><span><small>${esc(T('boiler.collector','Collector temperature'))}</small><b data-value="collector"></b></span></div>
+          <div class="metric"><i data-icon="heating"></i><span><small>${esc(T('boiler.electric_target','Electric backup target'))}</small><b data-value="targetSupport"></b></span></div>
+          <div class="metric"><i data-icon="sunset"></i><span><small>${esc(T('boiler.capture','Solar collection'))}</small><b data-value="solarState"></b></span></div>
+          <div class="metric"><i data-icon="hot_water"></i><span><small>${esc(T('boiler.operation','Operation'))}</small><b data-value="mode"></b></span></div>
+          <div class="metric"><i data-icon="weather-sunny"></i><span><small>${esc(T('boiler.solar_limit','Solar limit'))}</small><b data-value="solarLimit"></b></span></div>
+        </section>
+        <section class="section"><h2>${esc(T('boiler.mode_title','Operating mode'))}</h2><div class="modes">${modes.map((m) => `<button type="button" class="mode" data-mode="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+          <div class="target"><button type="button" class="step" data-action="lower" aria-label="${esc(T('boiler.lower','Lower target temperature'))}">−</button><div class="target-copy"><small>${esc(T('boiler.target_adjust','Adjust target temperature'))}</small><b class="target-value"></b></div><button type="button" class="step" data-action="raise" aria-label="${esc(T('boiler.raise','Raise target temperature'))}">+</button></div>
+        </section>
+        <section class="section"><h2>${esc(T('boiler.sources_title','Heating sources'))}</h2><div class="aux-grid"><button type="button" class="aux" data-toggle="solar"><i data-icon="sunset"></i><span><b>${esc(T('boiler.solar','Solar'))}</b><small data-aux="solar"></small></span><em>⌁</em></button><button type="button" class="aux" data-toggle="electric"><i data-icon="heating"></i><span><b>${esc(T('boiler.electric','Electric backup'))}</b><small data-aux="electric"></small></span><em>⌁</em></button></div></section>
+      </div></div>`;
+      root.querySelectorAll('[data-icon]').forEach((i) => i.style.setProperty('--i', `url("${iconUrl(i.dataset.icon)}")`));
+      root.querySelector('[data-action="lower"]').onclick = () => this._nudge(-1);
+      root.querySelector('[data-action="raise"]').onclick = () => this._nudge(1);
+      root.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => this._setMode(b.dataset.mode); });
+      root.querySelectorAll('[data-toggle]').forEach((b) => { b.onclick = () => this._toggle(b.dataset.toggle); });
+      this._paint();
+    }
+    _paint() {
+      const root = this.shadowRoot, st = this._st();
+      if (!st || !root.querySelector('.head')) return;
+      const a = st.attributes || {}, ids = this._ids(), current = ids.current && this._hass.states[ids.current];
+      const target = boilerNumber(a.temperature), cur = a.current_temperature ?? current?.state;
+      const mode = this._mode();
+      root.querySelector('.head b').textContent = this._config.name || a.friendly_name || this._config.entity;
+      root.querySelector('.head small').textContent = [boilerTemp(current, boilerTemp({ state: cur, attributes: { unit_of_measurement: a.temperature_unit || '°C' } })), mode].filter(Boolean).join(' · ');
+      root.querySelector('.current').textContent = boilerTemp(current, boilerTemp({ state: cur, attributes: { unit_of_measurement: a.temperature_unit || '°C' } }));
+      root.querySelector('.target-line').textContent = target == null ? '' : T('boiler.target_line', 'Target {t}°', { t: Math.round(target) });
+      root.querySelector('.mode-pill').textContent = mode || T('boiler.unknown','Unavailable');
+      const value = (key, text) => { const e = root.querySelector(`[data-value="${key}"]`); if (e) e.textContent = text; };
+      value('target', target == null ? '—' : `${Math.round(target)}${a.temperature_unit || '°C'}`);
+      value('collector', boilerTemp(ids.collector && this._hass.states[ids.collector]));
+      value('targetSupport', boilerTemp(ids.targetSupport && this._hass.states[ids.targetSupport]));
+      value('solarState', boilerSolarStatus(ids.solarState && this._hass.states[ids.solarState]));
+      value('mode', mode || '—');
+      value('solarLimit', boilerTemp(ids.solarLimit && this._hass.states[ids.solarLimit]));
+      const tv = root.querySelector('.target-value'); if (tv) tv.textContent = target == null ? '—' : `${Math.round(target)}${a.temperature_unit || '°C'}`;
+      root.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      const solar = ids.solar && this._hass.states[ids.solar], electric = ids.electric && this._hass.states[ids.electric];
+      const setAux = (k, text) => { const e = root.querySelector(`[data-aux="${k}"]`); if (e) e.textContent = text; };
+      setAux('solar', boilerOnOff(solar)); setAux('electric', boilerOnOff(electric));
+      root.querySelectorAll('[data-toggle]').forEach((b) => b.classList.toggle('active', (b.dataset.toggle === 'solar' ? solar : electric)?.state === 'on'));
+    }
+    _setMode(mode) {
+      if (!mode || !this._hass || !this._config.entity) return;
+      this._hass.callService('water_heater', 'set_operation_mode', { entity_id: this._config.entity, operation_mode: mode }).catch(() => {});
+    }
+    _nudge(direction) {
+      const st = this._st(), a = st?.attributes || {}, base = boilerNumber(a.temperature), step = boilerNumber(a.target_temp_step) || 1, lo = boilerNumber(a.min_temp), hi = boilerNumber(a.max_temp);
+      if (base == null) return;
+      const next = Math.max(lo == null ? -Infinity : lo, Math.min(hi == null ? Infinity : hi, Math.round((base + direction * step) / step) * step));
+      this._hass.callService('water_heater', 'set_temperature', { entity_id: this._config.entity, temperature: next }).catch(() => {});
+    }
+    _toggle(kind) {
+      const id = this._ids()[kind];
+      if (id) this._hass.callService('switch', 'toggle', { entity_id: id }).catch(() => {});
+    }
+  }
+  if (!customElements.get('hemma-boiler-panel')) customElements.define('hemma-boiler-panel', HemmaBoilerPanel);
   // Leaflet and the first tiles load once, off screen, while the dashboard sits idle, so a person's map is there when the popup opens.
   if (!window._hemmaMapWarm) {
     window._hemmaMapWarm = true;

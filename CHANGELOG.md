@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.39
+
+- Add the Boiler water-heater card to climate room sections with its current temperature and operating mode.
+- Add a full-screen Boiler popup with target/current temperatures, collector and solar-limit readings, solar/backup states, operation modes, and controls.
+
 ## 2.5.38
 
 - Restore the standard compact room-card profile for non-camera devices: small upper-left icons with name and state in the lower-right.

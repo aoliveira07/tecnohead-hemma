@@ -1,0 +1,78 @@
+hemma_boiler:
+  # The boiler is a compact room tile, like climate, but its detail view is
+  # deliberately richer: solar collection, electric backup, target and mode
+  # all belong to the same water-heater control surface.
+  template:
+    - hemma_entity
+
+  class: hemma-entity
+  variables:
+    mobile_filter_category: climate
+    size: small
+    icon: hot_water
+    boiler_name: Boiler
+    active_states:
+      - ligado
+      - automático
+      - economico
+      - econômico
+    entity_current_temp: sensor.tecnohead_temperatura_temperatura_boiler
+    entity_collector_temp: sensor.tecnohead_temperatura_temperatura_coletor
+    entity_target_support: sensor.tecnohead_temperatura_temperatura_alvo_apoio_eletrico
+    entity_solar: switch.tecnohead_temperatura_solar
+    entity_solar_state: binary_sensor.tecnohead_temperatura_solar
+    entity_electric_support: switch.tecnohead_temperatura_apoio_eletrico
+    entity_solar_limit: number.tecnohead_temperatura_limite_solar
+
+  name: |
+    [[[ return variables.boiler_name || 'Boiler'; ]]]
+
+  state_display: |
+    [[[
+      const S = states || {};
+      const T = window._hemmaT || ((k, en) => en);
+      const current = S[variables.entity_current_temp]?.state ?? entity?.attributes?.current_temperature;
+      const n = Number(current);
+      const unit = S[variables.entity_current_temp]?.attributes?.unit_of_measurement
+        || entity?.attributes?.temperature_unit || '°C';
+      const temp = Number.isFinite(n) ? `${Math.round(n)}${unit}` : '';
+      const mode = String(entity?.attributes?.operation_mode || entity?.state || '').trim();
+      return [temp, mode].filter(Boolean).join(' · ') || T('boiler.unknown', 'Unavailable');
+    ]]]
+
+  show_name: true
+  show_state: true
+  show_icon: false
+  show_entity_picture: true
+
+  styles:
+    card:
+      - --hemma-icon-color-current: var(--hemma-color-orange, #FF9230)
+      - --hemma-icon-inactive-color: var(--hemma-color-orange, #FF9230)
+      - --hemma-icon-circle-bg: rgba(255,146,48,.20)
+
+  tap_action:
+    haptic: light
+    action: |
+      [[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : 'more-info'; ]]]
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      frameless: true
+      style: '--popup-min-width: 100vw; --popup-max-width: 100vw; --popup-min-width-narrow: 100vw; --hemma-popup-h: 100svh; --hemma-popup-radius: 0px;'
+      content:
+        type: custom:hemma-boiler-panel
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ return variables.boiler_name || "Boiler"; ]]]'
+        entity_current_temp: '[[[ return variables.entity_current_temp || null; ]]]'
+        entity_collector_temp: '[[[ return variables.entity_collector_temp || null; ]]]'
+        entity_target_support: '[[[ return variables.entity_target_support || null; ]]]'
+        entity_solar: '[[[ return variables.entity_solar || null; ]]]'
+        entity_solar_state: '[[[ return variables.entity_solar_state || null; ]]]'
+        entity_electric_support: '[[[ return variables.entity_electric_support || null; ]]]'
+        entity_solar_limit: '[[[ return variables.entity_solar_limit || null; ]]]'
+
+  hold_action:
+    action: more-info
+    entity: '[[[ return entity?.entity_id; ]]]'
