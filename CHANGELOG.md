@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.38
+
+- Restore the standard compact room-card profile for non-camera devices: small upper-left icons with name and state in the lower-right.
+- Keep camera cards as the only expanded entity tiles.
+
 ## 2.5.37
 
 - Restore the normal compact icon/name profile for every non-camera device.

@@ -274,23 +274,23 @@ hemma_entity:
 
     :host(.hemma-compact) ha-card {
       --hemma-height-mq: 100%;
-      --hemma-icon-circle-size: 42px;
-      /* The icon spans the text rows; spacer rows take its extra height, or it stretches the gap between them. */
-      --hemma-tile-areas-mq: "i ." "i n" "i s" "i .";
+      --hemma-icon-circle-size: 34px;
+      /* Compact room tiles keep the familiar diagonal profile: a small icon in
+         the upper-left and the name/state in the lower-right.  The previous
+         profile stretched the icon through the text rows and put everything in
+         the vertical centre, which made TVs, covers and locks look oversized. */
+      --hemma-tile-areas-mq: "i ." ". n" ". s";
       --hemma-tile-cols-mq: auto minmax(0, 1fr);
-      --hemma-tile-rows-mq: 1fr min-content min-content 1fr;
-      --hemma-tile-gap-mq: 0 10px;
+      --hemma-tile-rows-mq: 1fr min-content min-content;
+      --hemma-tile-gap-mq: 0 8px;
       --hemma-tile-name-mb-mq: 0px;
-      --hemma-tile-name-mb-lg: 0px;
-      --hemma-tile-gap-lg: 0 0;
-      --hemma-tile-align-content-mq: center;
-      --hemma-tile-icon-align-mq: center;
-      --hemma-tile-icon-mt-mq: 0px;
-      --hemma-tile-icon-mt-lg: 0px;
+      --hemma-tile-align-content-mq: start;
+      --hemma-tile-icon-align-mq: start;
+      --hemma-tile-icon-mt-mq: -2px;
       --hemma-tile-extras-mq: none;
       --hemma-tile-radius-mq: var(--hemma-tile-radius-phone, 26px);
       --hemma-tile-radius-lg: var(--hemma-tile-radius-phone, 26px);
-      --hemma-tile-state-inset-mq: calc(42px + 10px);
+      --hemma-tile-state-inset-mq: 0px;
     }
     :host(.hemma-compact) ha-card {
       --hemma-box-shadow-mq: var(--hemma-tile-glass-rim, inset 0 1px 0 -0.5px rgba(255,255,255,0.10), 0 2px 8px rgba(0,0,0,0.10));
