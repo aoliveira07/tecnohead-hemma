@@ -5469,18 +5469,29 @@ window.hemmaMenuGlass = {
         grid.className = 'cat-grid';
         (sec.cards || []).forEach((cc) => {
           let el = null;
+          const size = (window.hemmaCardSize && window.hemmaCardSize(
+            window.hemmaExpandedEntityConfig ? window.hemmaExpandedEntityConfig(cc) : cc
+          )) || (String((cc.variables && cc.variables.size) || '').toLowerCase() === 'large' ? 'large' : 'small');
           try {
             const cardCfg = window.hemmaExpandedEntityConfig
               ? window.hemmaExpandedEntityConfig(cc)
               : JSON.parse(JSON.stringify(cc));
+            cardCfg.variables = Object.assign({}, cardCfg.variables || {}, {
+              // The room grid owns the compact dimensions. Keeping this on the
+              // card config also beats button-card's inline desktop defaults.
+              hemma_room_tile: size !== 'large',
+            });
             el = helpers.createCardElement(cardCfg);
           } catch (_) {}
           if (!el) return;
-          el.classList.add('hemma-compact');
-          const size = (window.hemmaCardSize && window.hemmaCardSize(
-            window.hemmaExpandedEntityConfig ? window.hemmaExpandedEntityConfig(cc) : cc
-          )) || (String((cc.variables && cc.variables.size) || '').toLowerCase() === 'large' ? 'large' : 'small');
-          if (size === 'large') el.dataset.hemmaSize = 'large';
+          if (size === 'large') {
+            // Cameras are the only expanded entity tiles. They must not inherit
+            // the compact host rules used by every other room device.
+            el.dataset.hemmaSize = 'large';
+            el.classList.add('hemma-expanded');
+          } else {
+            el.classList.add('hemma-compact');
+          }
           grid.appendChild(el);
           cards.push(el);
         });
@@ -9521,10 +9532,10 @@ window.hemmaMenuGlass = {
           .cat.room .cat-chipcard { margin-top: 14px; }
           .cat-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            /* Expanded entity tiles are 160px tall. Two 75px tracks plus the
-               10px row gap gives them an exact two-row slot, so a following
-               row cannot paint through the bottom of the tile. */
-            grid-auto-rows: 75px; grid-auto-flow: row dense; gap: 10px;
+            /* Compact tiles now fill a complete row. The previous 75px tracks
+               were sized for the old horizontal profile, so stacked labels
+               spilled into the next row and made cards overlap. */
+            grid-auto-rows: 96px; grid-auto-flow: row dense; gap: 10px;
             --hemma-entity-inner-pad-current: 10px;
             --hemma-entity-name-font-current: 14px;
             --hemma-entity-state-font-current: 14px;
@@ -9557,7 +9568,7 @@ window.hemmaMenuGlass = {
           .cat-light-sec .cat-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            grid-auto-rows: 75px;
+            grid-auto-rows: 96px;
             grid-auto-flow: row dense;
             gap: 10px;
             overflow: visible;
@@ -9583,12 +9594,12 @@ window.hemmaMenuGlass = {
           }
           .cat.compact .cat-grid {
             grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-            grid-auto-rows: 75px; --hemma-entity-inner-pad-current: 8px; --hemma-entity-icon-size-current: 28px;
+            grid-auto-rows: 96px; --hemma-entity-inner-pad-current: 8px; --hemma-entity-icon-size-current: 30px;
             --hemma-entity-name-font-current: 13px; --hemma-entity-state-font-current: 13px;
           }
           .cat.compact .cat-grid > [data-hemma-size="large"] { --hemma-entity-inner-pad-current: 10px; }
-          :host(.hv) .cat-grid { grid-auto-rows: 75px; --hemma-entity-name-font-current: 15px; --hemma-entity-state-font-current: 15px; }
-          :host(.hv) .cat.compact .cat-grid { grid-auto-rows: 75px; --hemma-entity-name-font-current: 15px; --hemma-entity-state-font-current: 15px; --hemma-entity-icon-size-current: 30px; }
+          :host(.hv) .cat-grid { grid-auto-rows: 96px; --hemma-entity-name-font-current: 15px; --hemma-entity-state-font-current: 15px; }
+          :host(.hv) .cat.compact .cat-grid { grid-auto-rows: 96px; --hemma-entity-name-font-current: 15px; --hemma-entity-state-font-current: 15px; --hemma-entity-icon-size-current: 30px; }
           :host(.hv) :is(.cat-pills, .cat-chipcard) { --badge-font-size-current: 16px !important; --badge-font-size-tablet: 16px; --badge-icon-size-current: 40px !important; --badge-icon-size-tablet: 40px; --hv-bi-size: 40px; --hemma-badge-icon-override: 40px; --badge-col-gap-current: 11px !important; --badge-min-height-current: 46px !important; }
           :host(.hv.compact) :is(.cat-pills, .cat-chipcard) { --badge-icon-size-current: 38px !important; --hv-bi-size: 38px; --hemma-badge-icon-override: 38px; --badge-col-gap-current: 10px !important; --badge-min-height-current: 44px !important; }
           :host(.hv) .cat-pills { --badge-padding-current: 7px 18px 8px 7px !important; --badge-padding-tablet: 7px 18px 8px 7px; }

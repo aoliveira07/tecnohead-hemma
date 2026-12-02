@@ -897,36 +897,48 @@ hemma_entity:
       - --hemma-height-mq: |
           [[[
             const expanded = variables.size === 'large';
+            const roomTile = variables.hemma_room_tile === true;
             const desktop = window.matchMedia
               && window.matchMedia('(min-width: 768px) and (min-height: 601px)').matches;
             return expanded && desktop
               ? '160px'
+              : roomTile
+              ? '100%'
               : 'var(--hemma-entity-height-current, var(--hemma-entity-height-desktop, 200px))';
           ]]]
       - --hemma-entity-icon-size-current: |
           [[[
             const expanded = variables.size === 'large';
+            const roomTile = variables.hemma_room_tile === true;
             const desktop = window.matchMedia
               && window.matchMedia('(min-width: 768px) and (min-height: 601px)').matches;
             return expanded && desktop
               ? '32px'
+              : roomTile
+              ? '30px'
               : 'var(--hemma-entity-icon-size-desktop, 34px)';
           ]]]
       - --hemma-entity-name-font-current: |
           [[[
             const expanded = variables.size === 'large';
+            const roomTile = variables.hemma_room_tile === true;
             const desktop = window.matchMedia
               && window.matchMedia('(min-width: 768px) and (min-height: 601px)').matches;
             return expanded && desktop
+              ? '15px'
+              : roomTile
               ? '15px'
               : 'var(--hemma-entity-name-font-desktop, 18px)';
           ]]]
       - --hemma-entity-state-font-current: |
           [[[
             const expanded = variables.size === 'large';
+            const roomTile = variables.hemma_room_tile === true;
             const desktop = window.matchMedia
               && window.matchMedia('(min-width: 768px) and (min-height: 601px)').matches;
             return expanded && desktop
+              ? '13px'
+              : roomTile
               ? '13px'
               : 'var(--hemma-entity-state-font-desktop, 15px)';
           ]]]
@@ -942,7 +954,8 @@ hemma_entity:
             return (states['input_boolean.hemma_mobile_navigation']?.state === 'on') ? 'none' : 'block';
           ]]]
       - --ha-card-border-width: 0
-      - overflow: visible !important
+      - overflow: |
+          [[[ return variables.hemma_room_tile === true ? 'hidden !important' : 'visible !important'; ]]]
       - --hemma-progress-pct: |
           [[[
             if (!variables.show_progress) return 0;

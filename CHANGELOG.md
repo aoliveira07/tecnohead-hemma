@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.41
+
+- Restore compact dimensions for non-camera room cards, including climate, covers, media players, vacuums, and lights.
+- Give each compact card a complete grid row and clip its contents so cards cannot overlap the following device.
+- Keep camera cards as the only expanded tiles.
+
 ## 2.5.40
 
 - Restore the original stacked compact profile for every non-camera room card; cameras remain expanded.
