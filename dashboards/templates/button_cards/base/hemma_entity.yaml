@@ -275,14 +275,13 @@ hemma_entity:
     :host(.hemma-compact) ha-card {
       --hemma-height-mq: 100%;
       --hemma-icon-circle-size: 34px;
-      /* Compact room tiles keep the familiar diagonal profile: a small icon in
-         the upper-left and the name/state in the lower-right.  The previous
-         profile stretched the icon through the text rows and put everything in
-         the vertical centre, which made TVs, covers and locks look oversized. */
-      --hemma-tile-areas-mq: "i ." ". n" ". s";
-      --hemma-tile-cols-mq: auto minmax(0, 1fr);
+      /* Room tiles use the original compact profile: one small icon in the
+         upper-left, with the name and state stacked below it.  Cameras opt out
+         of .hemma-compact and remain the only expanded tiles. */
+      --hemma-tile-areas-mq: "i" "n" "s";
+      --hemma-tile-cols-mq: 1fr;
       --hemma-tile-rows-mq: 1fr min-content min-content;
-      --hemma-tile-gap-mq: 0 8px;
+      --hemma-tile-gap-mq: 0 0;
       --hemma-tile-name-mb-mq: 0px;
       --hemma-tile-align-content-mq: start;
       --hemma-tile-icon-align-mq: start;

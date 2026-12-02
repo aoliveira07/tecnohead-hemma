@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.40
+
+- Restore the original stacked compact profile for every non-camera room card; cameras remain expanded.
+- Keep TV remotes inside the same rounded media popup instead of opening a full-screen remote layer.
+
 ## 2.5.39
 
 - Add the Boiler water-heater card to climate room sections with its current temperature and operating mode.

@@ -9319,7 +9319,6 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
     setConfig(c) {
       const next = c || {};
-      if (!this._config || this._config.entity !== next.entity) this._remoteAutoOpened = false;
       this._config = next; this._sig = null;
     }
     getCardSize() { return 8; }
@@ -9600,12 +9599,11 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       }
       const hero = mode === 'media' || mode === 'plex' || mode === 'activity';
       const rm = mode === 'plex' || mode === 'activity' || mode === 'gone' ? null : this._remoteFor(this._config.entity);
-      const openRemote = mode === 'tv' && !!rm && !this._remoteAutoOpened;
       const tvOnly = mode === 'tv';
       const content = tvOnly ? '' : `<div class="slab">${body}</div>`;
       this._rid = rm;
       this.classList.toggle('fullp', !!this._config.full);
-      root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${SLAB_CSS}${MEDIA_CSS}${BIG_CSS}${RM_CSS}${CAPS_CSS}${FULLMED_CSS}</style><div class="wrap multi lst med${hero ? ' wash' : ''}${tvOnly ? ' tv-only' : ''}">`
+      root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${SLAB_CSS}${MEDIA_CSS}${BIG_CSS}${RM_CSS}${CAPS_CSS}${FULLMED_CSS}</style><div class="wrap multi lst med${hero ? ' wash' : ''}${tvOnly ? ' tv-only' : ''}${tvOnly && rm ? ' rem' : ''}">`
         + `${hero ? '<div class="glow"><i></i></div>' : ''}<div class="hd"><b></b><span></span></div>${content}`
         + (rm && mode === 'tv' ? `<button type="button" class="corner gear rmc" aria-label="${esc(T('media.remote', 'Remote'))}">${RM_I.remote}</button>` : '')
         + (!this._config.full && hero && mode !== 'activity' && window.hemmaMediaFull ? `<button type="button" class="corner open fexp" data-notip aria-label="${esc(T('media.full_screen', 'Full screen'))}"><i style="--i:url(&quot;${MF_EXPAND}&quot;)"></i></button>` : '')
@@ -9651,7 +9649,6 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       root.querySelector('.wrap').addEventListener('load', () => requestAnimationFrame(() => this._fit()), true);
       requestAnimationFrame(() => {
         this._fit();
-        if (openRemote && !this._rlayer) { this._remoteAutoOpened = true; this._fullOpen(); }
       });
     }
     _remotePage() {
@@ -9723,9 +9720,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         this._inked = on ? e : null;
         if (e) on ? e.style.setProperty('background-color', document.documentElement.classList.contains('hemma-hv') ? 'oklch(from var(--hv-bg, #49575c) 0.25 min(c, 0.03) h)' : '#000', 'important') : e.style.removeProperty('background-color');
       };
-      const big = () => window.matchMedia('(pointer: coarse) and (min-width: 769px)').matches;
       const open = (on) => {
-        if (on && big()) return this._fullOpen();
         if (!on && this._rlayer) return this._fullClose();
         if (on) fit();
         ink(on);
@@ -9734,7 +9729,16 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         if (on) { this._paintRemote(); setTimeout(() => { if (window.matchMedia('(hover: hover)').matches) page.querySelector('.rpad').focus({ preventScroll: true }); }, 400); }
       };
       root.querySelectorAll('.rmb, .rmc').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); open(true); }; });
-      page.querySelector('.rclose').onclick = () => open(false);
+      page.querySelector('.rclose').onclick = () => {
+        // TV remotes are already the content of the rounded media popup.  The
+        // back button therefore closes that popup instead of revealing an
+        // empty second control underneath it.
+        if (wrap.classList.contains('tv-only') && !this._rlayer) {
+          if (window.hemmaPopup) window.hemmaPopup.close();
+          return;
+        }
+        open(false);
+      };
       page.querySelector('.rpow').onclick = () => { const x = st(); if (x) this._hass.callService('media_player', ['off', 'standby'].includes(x.state) ? 'turn_on' : 'turn_off', { entity_id: this._rmp }).catch(() => {}); };
       page.querySelector('.rpp').onclick = () => this._hass.callService('media_player', 'media_play_pause', { entity_id: this._rmp }).catch(() => {});
       holdable(page.querySelector('.rbk'), back, () => send('back', true));
