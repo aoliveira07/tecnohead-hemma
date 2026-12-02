@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.42
+
+- Unify non-camera room cards with the compact light-card footprint across every device category.
+- Replace the heightless accessory rail with a stable grid so locks, vehicles, climate, covers, media and vacuums cannot expand or overlap.
+- Keep camera previews as the only expanded cards.
+
 ## 2.5.41
 
 - Restore compact dimensions for non-camera room cards, including climate, covers, media players, vacuums, and lights.

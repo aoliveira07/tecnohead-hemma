@@ -9544,23 +9544,33 @@ window.hemmaMenuGlass = {
           /* button-card hides a card with the host's hidden attribute, which its own :host display outranks. */
           .cat-grid > [hidden] { display: none; }
           .cat.active-only .cat-scene-sec, .cat.active-only .cat-sec.active-empty { display: none; }
-          /* Room/category accessories stay in a deliberate horizontal rail. Their position never changes when a device turns on. */
+          /* Every ordinary room device uses the same stable grid as lights.
+             The old horizontal rail had no definite cross-axis height, so
+             button-card's 100% height fell back to its desktop intrinsic
+             size and made locks, cars, climate, covers and media look
+             expanded. Cameras are rendered by the strip above and remain
+             the only intentionally expanded preview. */
           .cat-accessory-sec .cat-grid {
-            display: flex; flex-wrap: nowrap; gap: 12px; overflow-x: auto; overflow-y: hidden;
-            padding: 2px 0 8px; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
-            scrollbar-width: none; touch-action: pan-x;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            grid-auto-rows: 96px;
+            grid-auto-flow: row dense;
+            gap: 10px;
+            overflow: visible;
+            padding: 2px 0 8px;
+            scroll-snap-type: none;
+            touch-action: auto;
           }
-          .cat-accessory-sec .cat-grid::-webkit-scrollbar { display: none; }
           .cat-accessory-sec .cat-grid > * {
-            flex: 0 0 clamp(190px, 28vw, 280px); min-height: 88px; scroll-snap-align: start;
+            min-width: 0;
+            min-height: 0;
+            scroll-snap-align: none;
           }
           .cat-accessory-sec .cat-grid > [data-hemma-size="large"] {
-            flex-basis: clamp(250px, 36vw, 360px); min-height: 184px;
+            grid-row: span 2;
           }
           @media (pointer: coarse) {
-            .cat-accessory-sec .cat-grid { gap: 14px; padding-bottom: 10px; }
-            .cat-accessory-sec .cat-grid > * { flex-basis: clamp(210px, 34vw, 300px); min-height: 96px; }
-            .cat-accessory-sec .cat-grid > [data-hemma-size="large"] { flex-basis: clamp(270px, 42vw, 390px); min-height: 196px; }
+            .cat-accessory-sec .cat-grid { gap: 10px; padding-bottom: 8px; }
           }
           /* Room and Home light lists are complete grids, not three-card rails.
              A rail hid the remaining lights off the right edge of the touch panel. */

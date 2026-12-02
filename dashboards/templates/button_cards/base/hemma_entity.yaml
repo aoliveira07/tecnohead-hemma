@@ -946,7 +946,15 @@ hemma_entity:
       - border-radius: var(--hemma-tile-radius, var(--ha-card-border-radius, 28px))
       - box-shadow: var(--hemma-box-shadow-mq) !important
       - --hemma-card-hover-shadow: var(--hemma-box-shadow-mq)
-      - height: var(--hemma-height-mq)
+      # Room-grid tiles must fill the fixed 96px track.  A flex rail could
+      # leave 100% unresolved and let button-card's intrinsic desktop height
+      # win; keep compact room devices bounded to the same footprint as lights.
+      - height: |
+          [[[ return variables.hemma_room_tile === true ? '100% !important' : 'var(--hemma-height-mq)'; ]]]
+      - min-height: |
+          [[[ return variables.hemma_room_tile === true ? '0px !important' : 'auto'; ]]]
+      - max-height: |
+          [[[ return variables.hemma_room_tile === true ? '100% !important' : 'none'; ]]]
       - padding: var(--hemma-entity-inner-pad-current, var(--hemma-entity-inner-pad-desktop, 20px))
       - position: relative
       - display: |
