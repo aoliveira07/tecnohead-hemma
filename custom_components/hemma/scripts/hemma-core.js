@@ -4967,8 +4967,13 @@ window.hemmaMenuGlass = {
       (this._catCards || []).forEach((el) => {
         if (!el || !el.isConnected) return;
         const cardIds = this._catCardIds(el);
+        // The Climate category also contains covers (and other climate-adjacent
+        // controls) for the normal category view.  The summary's "AC ligados"
+        // action is narrower: it must show only active climate entities, just
+        // like the lights summary shows only active lights.
         const relevant = [...cardIds].some((id) => (k === 'lights' && id.indexOf('light.') === 0) || (k === 'climate' && id.indexOf('climate.') === 0));
-        const hide = !!(k && relevant && ![...cardIds].some((id) => ids.has(id)));
+        const hide = !!(k && (k === 'climate' ? (!relevant || ![...cardIds].some((id) => ids.has(id)))
+          : (relevant && ![...cardIds].some((id) => ids.has(id)))));
         if (hide) {
           el.hidden = true;
           el.classList.add('hemma-active-filter-hidden');

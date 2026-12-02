@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.43
+
+- Make the Home summary's "AC ligados" action show only active `climate.*` entities.
+- Keep covers, boiler controls, and other climate-category devices out of the active-air-conditioner view.
+
 ## 2.5.42
 
 - Unify non-camera room cards with the compact light-card footprint across every device category.
