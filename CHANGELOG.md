@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.48
+
+- Keep the enlarged fixed category dock populated even when the mobile dashboard configuration is unavailable during startup.
+- Derive a safe category fallback from the live Home Assistant entities so the touch buttons do not disappear after a reload.
+
 ## 2.5.47
 
 - Ensure the fixed category dock is rendered after a reload even when the room sidebar starts closed.

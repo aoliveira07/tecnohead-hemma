@@ -7098,6 +7098,45 @@ window.hemmaMenuGlass = {
 
     _sideCategories() {
       const ALL = ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization', 'scenes'];
+      const normalize = (order) => (order || ALL).map((k) => (k === 'people' ? 'presence' : k))
+        .filter((k, i, a) => ALL.indexOf(k) >= 0 && a.indexOf(k) === i);
+      const stateHas = (domain) => {
+        const states = (this._hass && this._hass.states) || {};
+        return Object.keys(states).some((id) => id.indexOf(domain + '.') === 0);
+      };
+      const stateHasEnergy = () => {
+        const states = (this._hass && this._hass.states) || {};
+        return Object.keys(states).some((id) => {
+          if (id.indexOf('sensor.') !== 0) return false;
+          const s = states[id] || {};
+          const dc = String((s.attributes || {}).device_class || '').toLowerCase();
+          return ['energy', 'power', 'energy_storage'].includes(dc) || /(?:energy|power|consumption|battery)/i.test(id);
+        });
+      };
+      const stateHasSecurity = () => {
+        const states = (this._hass && this._hass.states) || {};
+        return Object.keys(states).some((id) => {
+          if (id.indexOf('lock.') === 0 || id.indexOf('camera.') === 0 || id.indexOf('alarm_control_panel.') === 0) return true;
+          return id.indexOf('binary_sensor.') === 0 && /(?:door|gate|garage|lock|window|porta|portao|portão)/i.test(id);
+        });
+      };
+      const statePresent = (k) => ({
+        climate: stateHas('climate') || stateHas('fan') || stateHas('humidifier') || stateHas('water_heater'),
+        lights: stateHas('light'),
+        presence: stateHas('person') || stateHas('device_tracker'),
+        media: stateHas('media_player'),
+        security: stateHasSecurity(),
+        energy: stateHasEnergy(),
+        organization: stateHas('calendar'),
+        scenes: stateHas('scene'),
+      })[k] === true;
+      const fallback = (order) => {
+        const candidates = normalize(order).filter((k) => statePresent(k));
+        // HA can reconnect with an empty state map for a moment. Keep the
+        // touch chrome present during that gap; the next state/config update
+        // will replace it with the configured set.
+        return candidates.length ? candidates : ['climate', 'lights', 'media', 'security', 'organization'];
+      };
       if (this._mobCfg) {
         const b = this._catHeadCards(this._mobCfg).badges;
         if (b) {
@@ -7105,8 +7144,9 @@ window.hemmaMenuGlass = {
             ? b.variables.badge_order : ALL;
           const order = configured.concat('organization', 'scenes');
           const v = b.variables || {};
-          return order.map((k) => (k === 'people' ? 'presence' : k)).filter((k, i, a) => ALL.indexOf(k) >= 0 && a.indexOf(k) === i
+          const cats = order.map((k) => (k === 'people' ? 'presence' : k)).filter((k, i, a) => ALL.indexOf(k) >= 0 && a.indexOf(k) === i
             && (k === 'scenes' || v['show_' + (k === 'presence' ? 'people' : k)] !== false) && this._catHasContent(k));
+          return cats.length ? cats : fallback(order);
         }
       } else if (this._hass && !this._mobCfgAsk) {
         this._mobCfgAsk = true;
@@ -7123,7 +7163,8 @@ window.hemmaMenuGlass = {
           if (t.indexOf('hemma_badge_' + k) >= 0 && el.getBoundingClientRect().width > 0) have.add(MAP[k]);
         }
       });
-      return ['climate', 'lights', 'presence', 'media', 'security', 'energy', 'organization', 'scenes'].filter((k) => have.has(k) || this._catHasContent(k));
+      const cats = ALL.filter((k) => have.has(k) || this._catHasContent(k));
+      return cats.length ? cats : fallback(ALL);
     }
 
     _syncCategoryDock() {
