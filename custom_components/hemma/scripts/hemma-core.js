@@ -3779,6 +3779,7 @@ window.hemmaMenuGlass = {
       this._built   = false;
       this._path    = normalize(location.pathname);
       this._menu    = null;
+      this._dockFillT = 0;
       this._onRoute  = () => this._syncRoute();
       this._onContentLeft = () => { this._pushEdge = null; if (this._sideOpen) this._pushView(true, true); else this._placeClock(0); };
       this._onResize = () => {
@@ -3936,6 +3937,16 @@ window.hemmaMenuGlass = {
       const dark = hass.themes && hass.themes.darkMode;
       if (dark !== this._bgDark) { this._bgDark = dark; if (this._bg) this._bgSync(true); }
       if (!this._built) return;
+      // The dock is global chrome, so hydrate it even while the room sidebar
+      // starts closed. Previously _fillSide only ran when the sidebar opened,
+      // leaving the fixed category bar hidden after a reload.
+      if (this._catDock && !this._catDock.childElementCount) {
+        clearTimeout(this._dockFillT);
+        this._dockFillT = setTimeout(() => {
+          this._dockFillT = 0;
+          if (this.isConnected && this._catDock && !this._catDock.childElementCount) this._fillSide();
+        }, 0);
+      }
       const vh = this._vh && this._vh.isConnected ? this._vh : null;
       if (vh && vh.style.userSelect !== 'none') {
         vh.style.webkitUserSelect = 'none';
@@ -4055,6 +4066,7 @@ window.hemmaMenuGlass = {
       window.removeEventListener('focus', this._onVis);
       if (this._onCategory) window.removeEventListener('ll-custom', this._onCategory, true);
       if (this._barRO) { this._barRO.disconnect(); this._barRO = null; }
+      clearTimeout(this._dockFillT);
       try { document.documentElement.style.removeProperty('--hemma-category-dock-reserve'); } catch (_) {}
       this._closeMenu();
       this._closeSide();

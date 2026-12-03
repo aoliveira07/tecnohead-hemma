@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.47
+
+- Ensure the fixed category dock is rendered after a reload even when the room sidebar starts closed.
+- Keep the enlarged touch dock and popup clearance active on the initial dashboard paint.
+
 ## 2.5.46
 
 - Enlarge the fixed category dock and its buttons for easier touchscreen use.
