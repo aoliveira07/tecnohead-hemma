@@ -3788,6 +3788,7 @@ window.hemmaMenuGlass = {
         else this._placeClock(0);
         setTimeout(() => this._sortSoon(true), 500);
         this._syncCatPush();
+        this._syncCategoryDock();
         setTimeout(() => this._fitNP(), 450);
         clearTimeout(this._repaintT);
         this._repaintT = setTimeout(() => { this._repaintPhotos(); this._bgSync(); }, 400);
@@ -4054,6 +4055,7 @@ window.hemmaMenuGlass = {
       window.removeEventListener('focus', this._onVis);
       if (this._onCategory) window.removeEventListener('ll-custom', this._onCategory, true);
       if (this._barRO) { this._barRO.disconnect(); this._barRO = null; }
+      try { document.documentElement.style.removeProperty('--hemma-category-dock-reserve'); } catch (_) {}
       this._closeMenu();
       this._closeSide();
     }
@@ -7115,6 +7117,16 @@ window.hemmaMenuGlass = {
     _syncCategoryDock() {
       if (!this._catDock) return;
       this._catDock.classList.toggle('pushed', !!(this._sideOpen && this._pushed));
+      // The dock is touchscreen chrome. Publish its measured footprint outside
+      // this shadow root so fixed Hemma popups can stop above it instead of
+      // covering the category buttons.
+      let reserve = '0px';
+      if (!this._catDock.hidden && this._catDock.getClientRects().length) {
+        const r = this._catDock.getBoundingClientRect();
+        const bottom = Math.max(0, Math.round((window.innerHeight || 0) - r.bottom));
+        if (r.height > 0) reserve = Math.ceil(r.height + bottom + 12) + 'px';
+      }
+      try { document.documentElement.style.setProperty('--hemma-category-dock-reserve', reserve); } catch (_) {}
     }
 
     _renderCategoryDock(cats) {
@@ -9219,9 +9231,9 @@ window.hemmaMenuGlass = {
             position: fixed; z-index: 58; left: 18px; right: 18px;
             bottom: calc(12px + env(safe-area-inset-bottom, 0px));
             display: flex; align-items: center; justify-content: center; gap: 8px;
-            max-width: calc(100vw - 36px); min-height: 52px; padding: 6px 8px;
+            max-width: calc(100vw - 36px); min-height: 84px; padding: 10px 12px;
             box-sizing: border-box; overflow-x: auto; overflow-y: hidden;
-            border: 0.5px solid rgba(255,255,255,0.14); border-radius: 30px;
+            border: 0.5px solid rgba(255,255,255,0.14); border-radius: 42px;
             background: color-mix(in srgb, var(--hv-bg-solid, rgba(28,28,32,0.74)) 82%, transparent);
             -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25);
             box-shadow: 0 10px 28px rgba(0,0,0,0.22), inset 0 0.5px 0 rgba(255,255,255,0.12);
@@ -9232,21 +9244,23 @@ window.hemmaMenuGlass = {
           .category-dock::-webkit-scrollbar { display: none; }
           .category-dock[hidden] { display: none; }
           .category-dock .category-dock-item {
-            flex: 0 0 auto; width: auto; height: 40px; min-width: 0; margin: 0;
-            padding: 0 14px 0 11px; gap: 8px; border-radius: 20px;
-            font-size: 14px; font-weight: 600; background: rgba(255,255,255,0.08);
+            flex: 0 0 auto; width: auto; height: 60px; min-width: 0; margin: 0;
+            padding: 0 18px 0 15px; gap: 10px; border-radius: 30px;
+            font-size: 16px; font-weight: 600; background: rgba(255,255,255,0.08);
             color: var(--hv-ink, #fff); white-space: nowrap;
           }
           .category-dock .category-dock-item + .category-dock-item { margin-top: 0; }
           .category-dock .category-dock-item.on { background: rgba(255,255,255,0.94); color: #1c1c1e; }
-          .category-dock .category-dock-item .side-glyph { width: 21px; height: 21px; }
-          .category-dock .category-dock-item ha-icon { --mdc-icon-size: 21px; width: 21px; }
-          :host(.hv) .category-dock { min-height: 58px; padding: 7px 10px; gap: 10px; }
-          :host(.hv) .category-dock .category-dock-item { height: 44px; border-radius: 22px; font-size: 16px; }
-          :host(.hv) .category-dock .category-dock-item .side-glyph { width: 24px; height: 24px; }
-          :host(.hv) .category-dock .category-dock-item ha-icon { --mdc-icon-size: 24px; width: 24px; }
-          :host(.hv.compact) .category-dock { min-height: 52px; gap: 7px; }
-          :host(.hv.compact) .category-dock .category-dock-item { height: 38px; border-radius: 19px; padding-right: 11px; font-size: 13px; }
+          .category-dock .category-dock-item .side-glyph { width: 28px; height: 28px; }
+          .category-dock .category-dock-item ha-icon { --mdc-icon-size: 28px; width: 28px; }
+          :host(.hv) .category-dock { min-height: 88px; padding: 12px 14px; gap: 12px; border-radius: 44px; }
+          :host(.hv) .category-dock .category-dock-item { height: 64px; border-radius: 32px; font-size: 18px; padding-left: 17px; padding-right: 20px; gap: 11px; }
+          :host(.hv) .category-dock .category-dock-item .side-glyph { width: 30px; height: 30px; }
+          :host(.hv) .category-dock .category-dock-item ha-icon { --mdc-icon-size: 30px; width: 30px; }
+          :host(.hv.compact) .category-dock { min-height: 78px; padding: 10px 12px; gap: 10px; border-radius: 39px; }
+          :host(.hv.compact) .category-dock .category-dock-item { height: 56px; border-radius: 28px; padding-left: 15px; padding-right: 17px; gap: 9px; font-size: 16px; }
+          :host(.hv.compact) .category-dock .category-dock-item .side-glyph { width: 27px; height: 27px; }
+          :host(.hv.compact) .category-dock .category-dock-item ha-icon { --mdc-icon-size: 27px; width: 27px; }
           .side-summary {
             display: grid; grid-template-columns: 1fr; gap: 8px;
             margin: 0 0 4px; padding: 10px; border: 0.5px solid rgba(255,255,255,0.12);
@@ -10174,6 +10188,7 @@ window.hemmaMenuGlass = {
     .layer {
       position: absolute;
       inset: 0;
+      padding-bottom: var(--hemma-category-dock-reserve, 0px);
       box-sizing: border-box;
       display: flex;
       justify-content: center;
@@ -10190,7 +10205,7 @@ window.hemmaMenuGlass = {
       width: var(--popup-min-width, 580px);
       max-width: min(var(--popup-max-width, 600px), calc(100vw - 16px));
       margin-top: var(--hemma-popup-top, 112px);
-      max-height: calc(100svh - var(--hemma-popup-top, 112px) - 8px - var(--safe-area-inset-bottom, 0px));
+      max-height: calc(100svh - var(--hemma-popup-top, 112px) - 8px - var(--safe-area-inset-bottom, 0px) - var(--hemma-category-dock-reserve, 0px));
       border-radius: var(--hemma-popup-radius, 38px);
       background: transparent;
       overflow: hidden;
@@ -10524,7 +10539,7 @@ window.hemmaMenuGlass = {
     /* A frameless popup's surface is invisible, so its edges must never show: full screen, content in the old column. */
     @media (min-width: 769px) {
       :host([frameless]) .surface {
-        width: 100vw; max-width: none; margin-top: 0; max-height: 100svh; border-radius: 0;
+        width: 100vw; max-width: none; margin-top: 0; max-height: calc(100svh - var(--hemma-category-dock-reserve, 0px)); border-radius: 0;
       }
       :host([frameless]) .header {
         position: absolute; top: 0; left: 0; right: 0; z-index: 2;
@@ -10561,9 +10576,9 @@ window.hemmaMenuGlass = {
         /* Full height on every popup, the way more-info sizes its mobile sheet.
            Detents were tried and rejected: a sheet that is sometimes short and
            sometimes tall reads as a bug, and the hero needs the room. */
-        height: var(--hemma-sheet-height, calc(100dvh - env(safe-area-inset-top, 0px)));
-        min-height: var(--hemma-sheet-min, calc(100dvh - env(safe-area-inset-top, 0px)));
-        max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+        height: var(--hemma-sheet-height, calc(100dvh - env(safe-area-inset-top, 0px) - var(--hemma-category-dock-reserve, 0px)));
+        min-height: var(--hemma-sheet-min, calc(100dvh - env(safe-area-inset-top, 0px) - var(--hemma-category-dock-reserve, 0px)));
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--hemma-category-dock-reserve, 0px));
         border-radius: var(--hemma-sheet-radius, 24px) var(--hemma-sheet-radius, 24px) 0 0;
         box-shadow: none;
         animation: hemma-sheet-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -10591,7 +10606,7 @@ window.hemmaMenuGlass = {
       }
       :host([stage]) .layer { align-items: stretch; }
       :host([stage]) .surface {
-        height: 100dvh; min-height: 100dvh; max-height: 100dvh; border-radius: 0; animation: none;
+        height: calc(100dvh - var(--hemma-category-dock-reserve, 0px)); min-height: calc(100dvh - var(--hemma-category-dock-reserve, 0px)); max-height: calc(100dvh - var(--hemma-category-dock-reserve, 0px)); border-radius: 0; animation: none;
         padding: 0 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box;
       }
       /* The status bar's room is inside the content, so a panel's list can scroll up under it and one veil covers both (--hemma-stage-top). */
@@ -11920,7 +11935,8 @@ window.hemmaMenuGlass = {
       'dialog {' +
       '  margin-block-start: var(--hemma-popup-top, 112px) !important;' +
       '  max-block-size: calc(100dvh - var(--hemma-popup-top, 112px)' +
-      '                  - var(--hemma-dialog-bottom-gap, 16px)) !important;' +
+        '                  - var(--hemma-dialog-bottom-gap, 16px)' +
+        '                  - var(--hemma-category-dock-reserve, 0px)) !important;' +
       '}' + NO_ENTRANCE + STACKED_SCRIM + GRAIN + POPUP_GLASS,
     'wa-drawer': NO_ENTRANCE + STACKED_SCRIM + DRAWER_SLIDE + SHEET_RADIUS + GRAIN + POPUP_GLASS,
   };

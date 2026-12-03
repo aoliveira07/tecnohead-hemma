@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.46
+
+- Enlarge the fixed category dock and its buttons for easier touchscreen use.
+- Reserve the dock's measured height so Hemma and Home Assistant popups stop above it instead of covering the category controls.
+
 ## 2.5.45
 
 - Make the vacuum popup slightly wider than the Volvo popup while keeping it centered and bounded.
