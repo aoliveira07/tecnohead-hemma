@@ -817,7 +817,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       :host .wrap .hd span { font-size: var(--ts); }
       :host .wrap .ctl { width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.33); margin: auto 0; }
       :host .wrap .knob { border-radius: calc(var(--cw) * 0.33 - 4px); }
-      :host .wrap .acts, :host .wrap .fpow, :host .wrap .ptile, :host .wrap .capb, :host .wrap .ctiles, :host .wrap.multi:not(.grp) > .tiles { margin: 0 0 14px; padding-bottom: 0; }
+      :host .wrap .acts, :host .wrap .fpow, :host .wrap .ptile, :host .wrap .ctiles, :host .wrap.multi:not(.grp) > .tiles { margin: 0 0 14px; padding-bottom: 0; }
       :host .wrap .acts.fx { gap: 10px; max-width: 100%; }
       :host .vac .play { width: var(--vp); height: var(--vp); margin: auto 0; }
       :host .vac .play i { width: calc(var(--vp) * 0.36); height: calc(var(--vp) * 0.36); }
@@ -825,9 +825,6 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       :host .vac .wheel .pillbg, :host .vac .wheel .trk { top: 34px; }
       :host .vac .wheel .pillbg { height: 34px; border-radius: 17px; }
       :host .vac .wheel button { height: 34px; font-size: 16px; }
-      :host .vac .capb { min-width: 170px; padding: 17px 34px; border-radius: 40px; margin: 0 0 10px; }
-      :host .vac .capb b { font-size: 17px; }
-      :host .vac .capb small { font-size: 16px; }
       :host .wrap .ftiles { flex: none; align-self: stretch; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
       :host .wrap .ftiles[style="--n:1"] { grid-template-columns: minmax(0, 170px); justify-content: center; }
       :host .wrap .ft { min-width: 0; min-height: 52px; padding: 7px 12px; border: 0; border-radius: 16px; background: rgba(var(--hv-pd, 0,0,0),0.24); color: var(--hv-pi, var(--hv-pi, #fff)); font: inherit; text-align: left; display: grid; align-content: center; justify-items: start; gap: 1px; cursor: pointer; transition: filter .4s ease; -webkit-tap-highlight-color: transparent; }
@@ -2667,7 +2664,7 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
   const VAC_CSS = `
     :host { height: 100%; width: 100%; }
     :host .wrap.vac { height: 100%; min-height: 100%; max-height: none; width: 100%; margin: 0; padding: max(48px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px)); overflow: hidden; }
-    .vac .mapwrap { position: relative; flex: 1 1 auto; align-self: stretch; width: 100%; min-height: 280px; margin: 4px 0 14px; border-radius: 22px; overflow: hidden; background: rgba(var(--hv-pd, 0,0,0),0.22); display: flex; flex-direction: column; }
+    .vac .mapwrap { position: relative; flex: 1 1 auto; align-self: stretch; width: 100%; min-height: 280px; margin: 0 0 14px; border-radius: 22px; overflow: hidden; background: rgba(var(--hv-pd, 0,0,0),0.22); display: flex; flex-direction: column; }
     .vac .mapwrap[hidden] { display: none; }
     .vac .maphead { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 18px 42px; background: linear-gradient(rgba(0,0,0,.58), transparent); pointer-events: none; }
     .vac .maphead b { min-width: 0; font-size: 15px; font-weight: 600; }
@@ -2675,13 +2672,12 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .vac .mapfeed { flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; background: rgba(0,0,0,0.32); --ha-card-border-radius: 0; --ha-card-background: transparent; --ha-card-box-shadow: none; --ha-card-border-width: 0; }
     .vac .mapfeed > *, .vac .mapfeed ha-card { width: 100%; height: 100%; display: block; }
     .vac .mapfeed ha-card { border-radius: 0; }
-    .vac .maprooms { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+    .vac .maprooms { position: relative; z-index: 3; flex: none; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: hidden; padding: 0; margin: 0 0 10px; scrollbar-width: none; }
     .vac .maprooms::-webkit-scrollbar { display: none; }
     .vac .maprooms:empty { display: none; }
-    .vac .maprooms button { flex: none; min-height: 42px; padding: 0 15px; border: 0; border-radius: 21px; background: rgba(22,22,24,.72); color: rgba(255,255,255,.82); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22); }
+    .vac .maprooms button { min-width: 0; min-height: 42px; padding: 0 9px; border: 0; border-radius: 21px; background: rgba(22,22,24,.72); color: rgba(255,255,255,.82); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22); }
     .vac .maprooms button.on { background: var(--hemma-color-teal, #00c3d0); color: #fff; box-shadow: none; }
     .vac .play { flex: none; width: 84px; height: 84px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--hv-pd, 0,0,0),0.2); margin: 0 0 20px; cursor: pointer; transition: background-color .25s ease; -webkit-tap-highlight-color: transparent; }
-    .vac .capb { margin-top: auto; }
     .vac .play i { width: 34px; height: 34px; display: block; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; transition: background-color .25s ease; }
     .vac .play.run { background: rgba(255,255,255,0.94); }
     .vac .play.run i { background: #1c1c1e; }
@@ -2691,10 +2687,6 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .wheel .trk { position: absolute; left: 0; right: 0; top: 36px; transition: transform .42s cubic-bezier(0.32, 0.72, 0, 1); }
     .wheel button { display: block; width: 100%; height: 36px; border: 0; padding: 0; background: none; color: rgba(var(--hv-pk2, 235,235,245),0.4); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: color .3s ease; -webkit-tap-highlight-color: transparent; }
     .wheel button.on { color: var(--hv-pi, #fff); }
-    .capb { flex: none; border: 0; border-radius: 30px; background: rgba(var(--hv-pd, 0,0,0),0.2); color: var(--hv-pi, #fff); font: inherit; min-width: 170px; padding: 11px 28px; display: grid; justify-items: center; gap: 1px; margin-bottom: 76px; cursor: pointer; }
-    .capb[hidden] { display: none; }
-    .capb b { font-size: 15px; font-weight: 600; }
-    .capb small { font-size: 14px; color: rgba(var(--hv-pk2, 235,235,245),0.6); max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* The same bottom and height as the corner buttons on each side, so the words sit on their center line. */
     .vfoot { position: absolute; left: 62px; right: 62px; bottom: calc(9px + var(--sab, 0px)); height: 40px; padding: 0; border: 0; background: none; color: rgba(var(--hv-pk2, 235,235,245),0.6); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
     .vfoot[hidden] { display: none; }
@@ -2711,8 +2703,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     .picker .li.on .ck { background: var(--hemma-color-teal, #00C3D0); box-shadow: none; }
     .picker .li.on .ck::after { content: ""; width: 12px; height: 12px; background: #fff; -webkit-mask: url('${XI.check}') center / contain no-repeat; mask: url('${XI.check}') center / contain no-repeat; }
     /* Vacuum on an iPhone: the play button centered 340pt down, the mode wheel well below it, a wide Rooms capsule and room to spare above the corners. */
-    @media (max-width: 768px) { .vac .maphead { padding-inline: 18px; } .vac .maprooms { left: 12px; right: 12px; bottom: 12px; } .vac .play { width: 112px; height: 112px; margin: 0 0 34px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
-      .vac .wheel { margin: 0; width: 188px; } .vac .capb { min-width: 268px; padding: 13px 28px; margin-bottom: 120px; gap: 2px; } .vac .capb b { font-size: 17px; } .vac .capb small { font-size: 17px; color: rgba(var(--hv-pk2, 235,235,245),0.75); max-width: 240px; } .vfoot { position: fixed; left: 84px; right: 84px; bottom: max(20px, env(safe-area-inset-bottom, 0px)); height: 52px; } }
+    @media (max-width: 768px) { .vac .maphead { padding-inline: 18px; } .vac .maprooms { display: flex; overflow-x: auto; padding: 0 1px 2px; } .vac .maprooms button { flex: none; } .vac .play { width: 112px; height: 112px; margin: 0 0 34px; background: rgba(var(--hv-pk, 255,255,255),0.18); } .vac .play i { width: 40px; height: 40px; }
+      .vac .wheel { margin: 0; width: 188px; } .vfoot { position: fixed; left: 84px; right: 84px; bottom: max(20px, env(safe-area-inset-bottom, 0px)); height: 52px; } }
     @media (min-width: 769px) and (pointer: coarse) { .vfoot { left: 76px; right: 76px; bottom: 13.5px; height: 52px; } }
   `;
   const VAC_KIND = { vac: ['vacuum.vacuum', 'Vacuum'], vm: ['vacuum.vacuum_mop', 'Vacuum & Mop'], mop: ['vacuum.mop', 'Mop'] };
@@ -2729,9 +2721,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       this._built = true;
       const root = this.shadowRoot, id = this._config.entity;
       root.innerHTML = `<style>${SHEET_CSS}${LIST_CSS}${VAC_CSS}${BIG_CSS}</style><div class="wrap cover vac"><div class="hd"><b></b><span></span></div>`
-        + `<div class="mapwrap" hidden><div class="maphead"><b></b><span></span></div><div class="mapfeed"></div><div class="maprooms"></div></div>`
+        + `<div class="maprooms"></div><div class="mapwrap" hidden><div class="maphead"><b></b><span></span></div><div class="mapfeed"></div></div>`
         + `<button type="button" class="play"><i></i></button><div class="wheel" hidden></div>`
-        + `<button type="button" class="capb" hidden><b></b><small></small></button>`
         + `<button type="button" class="corner open dock" aria-label="${esc(T('vacuum.send_to_dock', 'Send to Dock'))}"><i style="--i:url('${esc(iconUrl('vacuum-charge'))}')"></i></button>`
         + `<button type="button" class="vfoot">${esc(T('vacuum.send_to_dock', 'Send to Dock'))}</button>`
         + `<button type="button" class="corner gear" aria-label="${esc(T('lights.settings', 'Settings'))}"><i style="--i:url(&quot;${GEAR_SOLID}&quot;)"></i></button>`
@@ -2745,7 +2736,6 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       root.querySelector('.vfoot').onclick = () => this._act('return_to_base', {});
       const deep = (on) => { wrap.classList.toggle('pick', on); this.dispatchEvent(new CustomEvent('hemma-deep', { detail: on, bubbles: true, composed: true })); this._paint(); };
       const all = () => (this._areas || []).filter((a) => (this._hass.areas || {})[a]);
-      root.querySelector('.capb').onclick = () => { this._sel = new Set(this._rooms.size ? this._rooms : all()); deep(true); };
       root.querySelector('.rdone').onclick = () => {
         const sel = this._sel || new Set();
         this._rooms = sel.size && sel.size < all().length ? new Set(sel) : new Set();
@@ -2761,13 +2751,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       };
       root.querySelector('.maprooms').onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
-        const a = b.dataset.a, allRooms = this._roomList();
-        if (a === '__all__') this._rooms = new Set();
-        else {
-          const next = new Set(this._rooms);
-          if (next.has(a)) next.delete(a); else next.add(a);
-          this._rooms = next.size >= allRooms.length ? new Set() : next;
-        }
+        const a = b.dataset.a;
+        this._rooms = a === '__all__' ? new Set() : new Set([a]);
         this._paint();
       };
       root.querySelector('.wheel').onclick = (e) => {
@@ -2799,6 +2784,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       if (!box || !this._hass) return;
       const id = this._mapId();
       box.hidden = !id;
+      const rooms = root.querySelector('.maprooms');
+      if (rooms) rooms.hidden = !id;
       if (!id) return;
       root.querySelector('.maphead b').textContent = T('vacuum.map', 'Map');
       root.querySelector('.maphead span').textContent = T('vacuum.map_source', 'Live from Home Assistant');
@@ -2825,7 +2812,12 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     async _loadAreas() {
       if (!(this._sf() & 16384)) { this._areas = []; return; }
       const r = await this._reg(), map = r && r.options && r.options.vacuum && r.options.vacuum.area_mapping;
-      this._areas = map ? Object.keys(map).filter((a) => (map[a] || []).length) : [];
+      const areas = this._hass.areas || {};
+      const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const mapped = map ? Object.keys(map).filter((a) => (map[a] || []).length && areas[a]) : [];
+      const wanted = ['cozinha', 'comum', 'alicia'];
+      const chosen = wanted.map((want) => mapped.find((a) => norm(a) === want || norm(areas[a]?.name) === want)).filter(Boolean);
+      this._areas = chosen.length ? chosen : mapped;
       this._paint();
     }
     async _loadModes() {
@@ -2862,7 +2854,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
     _go() {
       const s = this._st().state;
       if (s === 'cleaning' || s === 'returning') return this._act('pause', {});
-      if (s === 'paused' || !this._rooms.size) return this._act('start', {});
+      if (s === 'paused' && !this._rooms.size) return this._act('start', {});
+      if (!this._rooms.size) return this._act('start', {});
       this._act('clean_area', { cleaning_area_id: [...this._rooms] });
     }
     _paint() {
@@ -2889,12 +2882,8 @@ ${PILL_CSS}    @media (max-width: 768px) { .lpill { position: fixed; height: 52p
       const areas = h.areas || {}, list = (this._areas || []).filter((a) => areas[a]);
       const maprooms = root.querySelector('.maprooms');
       const chosen = this._rooms.size ? this._rooms : new Set(list);
-      const mapHtml = list.length ? `<button type="button" data-a="__all__" class="${this._rooms.size ? '' : 'on'}">${esc(T('vacuum.all_rooms', 'All Rooms'))}</button>` + list.map((a) => `<button type="button" data-a="${esc(a)}" class="${chosen.has(a) && this._rooms.size ? 'on' : ''}">${esc(areas[a].name)}</button>`).join('') : '';
+      const mapHtml = list.length ? `<button type="button" data-a="__all__" aria-pressed="${this._rooms.size ? 'false' : 'true'}" class="${this._rooms.size ? '' : 'on'}">${esc(T('vacuum.all_rooms', 'All Rooms'))}</button>` + list.map((a) => `<button type="button" data-a="${esc(a)}" aria-pressed="${chosen.has(a) && this._rooms.size ? 'true' : 'false'}" class="${chosen.has(a) && this._rooms.size ? 'on' : ''}">${esc(areas[a].name)}</button>`).join('') : '';
       if (maprooms && maprooms._html !== mapHtml) { maprooms._html = mapHtml; maprooms.innerHTML = mapHtml; }
-      const cap = root.querySelector('.capb');
-      cap.hidden = !list.length;
-      cap.querySelector('b').textContent = T('vacuum.rooms', 'Rooms');
-      cap.querySelector('small').textContent = this._rooms.size ? [...this._rooms].filter((a) => areas[a]).map((a) => areas[a].name).join(', ') : T('vacuum.all_rooms', 'All Rooms');
       const sel = this._sel || new Set(this._rooms.size ? this._rooms : list);
       const pl = list.map((a) => `<div class="li${sel.has(a) ? ' on' : ''}" role="button" data-a="${esc(a)}"><span class="ck"></span><span class="tx"><b>${esc(areas[a].name)}</b></span></div>`).join('');
       root.querySelector('.rall').textContent = sel.size ? T('vacuum.deselect_all', 'Deselect All') : T('vacuum.select_all', 'Select All');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.45
+
+- Make the vacuum popup slightly wider than the Volvo popup while keeping it centered and bounded.
+- Move the vacuum room choices to a four-button row above the map and make them directly selectable for area cleaning.
+- Remove the redundant room summary control below the map.
+
 ## 2.5.44
 
 - Replace the full-screen vacuum and vehicle popups with compact, centered panels.

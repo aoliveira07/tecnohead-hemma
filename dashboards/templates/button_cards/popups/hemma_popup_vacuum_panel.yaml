@@ -12,7 +12,7 @@ hemma_popup_vacuum_panel:
       title: ''
       dismissable: true
       close: false
-      style: '--popup-min-width: 540px; --popup-max-width: 540px; --popup-min-width-narrow: 300px; --hemma-popup-radius: 34px; --hemma-popup-tint: rgba(0, 0, 5, 0.16);'
+      style: '--popup-min-width: 720px; --popup-max-width: 720px; --popup-min-width-narrow: min(100vw - 24px, 720px); --hemma-popup-radius: 34px; --hemma-popup-tint: rgba(0, 0, 5, 0.16);'
       content:
         type: custom:hemma-vacuum-panel
         entity: '[[[ return entity?.entity_id || null; ]]]'
