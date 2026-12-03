@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.44
+
+- Replace the full-screen vacuum and vehicle popups with compact, centered panels.
+- Limit their height and keep overflow inside the popup so the dashboard remains visible.
+
 ## 2.5.43
 
 - Make the Home summary's "AC ligados" action show only active `climate.*` entities.
