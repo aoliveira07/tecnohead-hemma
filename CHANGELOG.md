@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.50
+
+- Clear the active-climate summary filter when returning to Home so the complete dashboard is restored.
+- Keep category-only active filtering scoped to its category page instead of leaking into the Home layout.
+
 ## 2.5.49
 
 - Replace the camera sidebar's live/events timeline with the controls registered in the camera's Home Assistant area.

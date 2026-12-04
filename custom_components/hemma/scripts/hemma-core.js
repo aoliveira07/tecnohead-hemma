@@ -6292,7 +6292,7 @@ window.hemmaMenuGlass = {
         return;
       }
       const els = this._catEls;
-      if (!els) { this._cat = null; return; }
+      if (!els) { this._cat = null; this._catActiveOnly = null; return; }
       this._catEls = null;
       if (this._bg) { this._bg.remove(); this._bg = null; }
       this._catPage = null;
@@ -6302,6 +6302,7 @@ window.hemmaMenuGlass = {
       this._catWx = null;
       this._catChrome = null;
       this._cat = null;
+      this._catActiveOnly = null;
       if (this._catFilterOff) { this._catFilterOff(); this._catFilterOff = null; }
       if (window._hemmaFilter) window._hemmaFilter.set('all');
       this._markSide();
@@ -7688,6 +7689,10 @@ window.hemmaMenuGlass = {
       if (!this._catPage) return;
       this._cat = 'home';
       this._catRoom = this._baseRoom();
+      // Summary pages (for example “AC ligados”) are deliberately active-only.
+      // Returning to Home must always restore the complete dashboard, including
+      // inactive climate cards and devices from every other category.
+      this._catActiveOnly = null;
       this._catLift = false;
       if (window._hemmaFilter) window._hemmaFilter.set('all');
       this._markSide();
