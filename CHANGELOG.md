@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.49
+
+- Replace the camera sidebar's live/events timeline with the controls registered in the camera's Home Assistant area.
+- Group area devices by function and open each device's Hemma/HA control popup from the camera view.
+- Keep the same area-device list available below the video on smaller screens.
+
 ## 2.5.48
 
 - Keep the enlarged fixed category dock populated even when the mobile dashboard configuration is unavailable during startup.

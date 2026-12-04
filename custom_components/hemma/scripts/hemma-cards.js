@@ -8294,9 +8294,6 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       this.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
       clearInterval(this._watch);
       this._watch = setInterval(() => { const h = CAMS.hassNow(); if (h !== this._hass) { this._hass = h; this._paint(); } }, 1000);
-      this._loadEvents();
-      clearInterval(this._evT);
-      this._evT = setInterval(() => this._loadEvents(), 60000);
     }
     close() {
       // The last live frame becomes the camera's preview, so the tile shows what was just watched rather than the camera's old snapshot.
@@ -8310,7 +8307,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
           window.dispatchEvent(new CustomEvent('hemma-cam-frame', { detail: this._id }));
         }
       } catch (_) {}
-      clearInterval(this._watch); clearInterval(this._evT); clearInterval(this._muteT);
+      clearInterval(this._watch); clearInterval(this._muteT);
       this._feedTok = null;
       document.removeEventListener('keydown', this._onKey, true);
       const done = () => { this.remove(); this.shadowRoot.innerHTML = ''; if (!camHost().querySelector('hemma-camera-page')) lockScroll(false); };
@@ -8337,21 +8334,23 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
         .root:not(.wside) .sbf { opacity: 1; pointer-events: auto; }
         .tl { position: absolute; left: 0; right: 0; top: calc(var(--top) + 76px); bottom: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 12px 30px; box-sizing: border-box; }
         .tl::-webkit-scrollbar { display: none; }
-        .tl::before { content: ""; position: absolute; left: 39px; top: 46px; bottom: 0; border-left: 2px dashed rgba(255,255,255,0.12); }
-        .ev { position: relative; width: 100%; display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 8px 10px; box-sizing: border-box; border: 0; border-radius: 16px; background: none; color: #fff; font: inherit; text-align: left; cursor: default; -webkit-tap-highlight-color: transparent; }
-        .ev.go { cursor: pointer; }
-        .ev.on { background: rgba(255,255,255,0.08); }
-        @media (hover: hover) { .ev.go:not(.on):hover { background: rgba(255,255,255,0.05); } }
-        .ev .mk { position: relative; z-index: 1; width: 26px; height: 26px; flex: none; margin: 0 5px; border-radius: 50%; display: grid; place-items: center; }
-        .ev .mk.lv { background: #1f1e1c; box-shadow: 0 0 0 2px rgba(255,255,255,0.32); }
-        .ev .mk.lv i { width: 12px; height: 12px; border-radius: 50%; background: #FF453A; }
-        .ev .mk.m { background: var(--c, #FF9F0A); }
-        .ev .mk.m i { width: 16px; height: 16px; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
-        .ev .tx { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
-        .ev .tx b { font-size: 17px; font-weight: 600; }
-        .ev .tx small { font-size: 15px; color: rgba(235,235,245,0.55); }
-        .ev .th { width: 92px; height: 52px; flex: none; border-radius: 10px; background: rgba(255,255,255,0.08) center / cover no-repeat; }
-        .ev.none { color: rgba(235,235,245,0.5); font-size: 15px; cursor: default; padding-left: 52px; }
+        .tl::before { display: none; }
+        .dvhead { display: grid; gap: 3px; padding: 0 6px 13px; }
+        .dvhead b { font-size: 17px; font-weight: 650; }
+        .dvhead small { color: rgba(235,235,245,0.55); font-size: 13px; }
+        .device-list { display: grid; gap: 16px; }
+        .device-group { display: grid; gap: 7px; }
+        .device-group h3 { margin: 0 6px; color: rgba(235,235,245,0.52); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+        .device { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 11px; padding: 9px 10px; box-sizing: border-box; border: 0; border-radius: 16px; background: rgba(255,255,255,0.06); color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, transform .18s ease; }
+        .device:active { transform: scale(.985); }
+        .device .di { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--dc, #00C3D0) 24%, transparent); color: var(--dc, #00C3D0); }
+        .device .di i { width: 18px; height: 18px; display: block; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+        .device .dt { min-width: 0; flex: 1; display: grid; gap: 2px; line-height: 1.2; }
+        .device .dt b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+        .device .dt small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(235,235,245,0.58); font-size: 13px; }
+        .device .chev { flex: none; color: rgba(235,235,245,0.38); font-size: 25px; font-weight: 300; line-height: 1; }
+        .device.none { min-height: 52px; justify-content: center; color: rgba(235,235,245,0.55); font-size: 14px; cursor: default; }
+        @media (hover: hover) { .device:not(.none):hover { background: rgba(255,255,255,0.11); } }
         .mn { position: absolute; top: 0; bottom: 0; right: 0; left: var(--sw); transition: left .38s cubic-bezier(0.32, 0.72, 0, 1); }
         .stage { position: absolute; left: 28px; right: 28px; top: calc(var(--top) + 60px); bottom: 70px; container-type: size; display: grid; place-items: center; transition: inset .38s cubic-bezier(0.32, 0.72, 0, 1); }
         .vbox { position: relative; width: min(100cqw, 100cqh * var(--r, 1.777)); height: min(100cqh, 100cqw / var(--r, 1.777)); border-radius: 26px; overflow: hidden; background: #000; cursor: pointer;
@@ -8388,7 +8387,7 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
           .stage { position: relative; left: auto; right: auto; top: auto; bottom: auto; margin: calc(var(--top) + 95px) 0 0; height: min(calc(100vw / var(--r, 1.777)), 62svh); }
           .vbox { border-radius: 0; box-shadow: none; }
           .ptl { display: block !important; padding: 18px 8px calc(env(safe-area-inset-bottom, 0px) + 24px); position: relative; }
-          .ptl::before { content: ""; position: absolute; left: 35px; top: 64px; bottom: 0; border-left: 2px dashed rgba(255,255,255,0.12); }
+          .ptl::before { display: none; }
           .root.imm .stage { position: absolute; margin: 0; inset: 0; height: auto; }
           .root.imm .ptl, .root.imm .hdr { display: none !important; }
         }
@@ -8535,42 +8534,100 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       const h = this._hass, sr = this.shadowRoot, id = this._id;
       if (!h || !sr.querySelector('.hdr')) return;
       sr.querySelector('.hdr b').textContent = CAMS.nameOf(h, id, CAMS.settings());
-      sr.querySelector('.hdr small').textContent = CAMS.dead(h, id) ? T('cameras.unavailable', 'Unavailable') : this._clip ? T('cameras.last_clip', 'Last clip') : T('cameras.live', 'Live');
+      sr.querySelector('.hdr small').textContent = this._area().name || T('nav.energy_devices', 'Devices');
       if (this._feed && this._feed.card) { try { this._feed.card.hass = h; if (this._feed.card._hemmaId && h.states[this._feed.card._hemmaId]) this._feed.card.stateObj = h.states[this._feed.card._hemmaId]; } catch (_) {} }
-      this._drawEvents();
+      this._drawDevices();
     }
-    async _loadEvents() {
-      const id = this._id;
-      const list = await CAMS.events(this._hass, id);
-      if (this._id !== id) return;
-      this._events = list;
-      this._drawEvents();
+    _area() {
+      const h = this._hass || {}, reg = ((h.entities || {})[this._id]) || {}, dev = reg.device_id && (h.devices || {})[reg.device_id];
+      const id = reg.area_id || (dev && dev.area_id), area = id && (h.areas || {})[id];
+      return { id: id || null, name: (area && area.name) || CAMS.areaOf(h, this._id) || '' };
     }
-    _drawEvents() {
-      const h = this._hass, ev = this._events, clip = CAMS.clipOf(h, this._id), cs = clip && h.states[clip];
-      const pic = cs && cs.attributes.entity_picture;
-      const rows = [`<button type="button" class="ev go${this._clip ? '' : ' on'}" data-k="live"><span class="mk lv"><i></i></span><span class="tx"><b>${esc(T('cameras.live', 'Live'))}</b><small>${esc(T('cameras.streaming', 'Streaming'))}</small></span></button>`];
-      (ev || []).forEach((e, i) => {
-        const go = i === 0 && !!pic;
-        const ding = e.kind === 'ding';
-        rows.push(`<button type="button" class="ev${go ? ' go' : ''}${go && this._clip ? ' on' : ''}" data-k="${go ? 'clip' : ''}"><span class="mk m" style="--c:${ding ? '#0A84FF' : '#FF9F0A'};--i:url(&quot;${ding ? CAM_BELL : CAM_WALK}&quot;)"><i></i></span>`
-          + `<span class="tx"><b>${esc(ding ? T('cameras.doorbell', 'Doorbell') : T('cameras.motion', 'Motion'))}</b><small>${esc(CAMS.time(h, e.at))}</small></span>`
-          + (go ? `<span class="th" style="background-image:url('${esc(pic)}')"></span>` : '') + `</button>`);
+    _deviceIds() {
+      const h = this._hass || {}, area = this._area(), states = h.states || {}, entities = h.entities || {}, devices = h.devices || {};
+      if (!area.id) return [];
+      const domains = new Set(['lock', 'alarm_control_panel', 'light', 'climate', 'fan', 'humidifier', 'water_heater', 'cover', 'media_player', 'vacuum', 'switch']);
+      const order = { lock: 0, alarm_control_panel: 1, light: 2, climate: 3, fan: 4, humidifier: 5, water_heater: 6, cover: 7, media_player: 8, vacuum: 9, switch: 10 };
+      return Object.keys(states).filter((id) => {
+        const domain = id.split('.')[0], reg = entities[id], dev = reg && reg.device_id && devices[reg.device_id];
+        if (!domains.has(domain) || !reg || reg.disabled_by || reg.hidden_by || reg.entity_category === 'diagnostic') return false;
+        return (reg.area_id || (dev && dev.area_id)) === area.id;
+      }).sort((a, b) => {
+        const da = a.split('.')[0], db = b.split('.')[0], byDomain = (order[da] || 99) - (order[db] || 99);
+        if (byDomain) return byDomain;
+        const na = String(states[a].attributes && states[a].attributes.friendly_name || a), nb = String(states[b].attributes && states[b].attributes.friendly_name || b);
+        return na.localeCompare(nb, undefined, { sensitivity: 'base' });
       });
-      if (ev && !ev.length) rows.push(`<div class="ev none">${esc(T('cameras.no_activity', 'No activity today'))}</div>`);
-      const html = rows.join('');
+    }
+    _deviceGroup(id) {
+      const domain = id.split('.')[0];
+      if (domain === 'lock' || domain === 'alarm_control_panel') return { key: 'security', label: T('filter.security', 'Security') };
+      if (domain === 'light') return { key: 'lights', label: T('filter.lights', 'Lights') };
+      if (['climate', 'fan', 'humidifier', 'water_heater'].includes(domain)) return { key: 'climate', label: T('filter.climate', 'Climate') };
+      if (domain === 'cover') return { key: 'covers', label: T('covers.title', 'Covers') };
+      if (domain === 'media_player') return { key: 'media', label: T('filter.media', 'Media') };
+      return { key: 'other', label: T('nav.energy_devices', 'Devices') };
+    }
+    _deviceIcon(id, st) {
+      const domain = id.split('.')[0], a = (st && st.attributes) || {}, s = st && st.state;
+      if (domain === 'light') return 'light';
+      if (domain === 'lock') return ['unlocked', 'unlocking'].includes(s) ? 'lock-open-fill' : 'lock-fill';
+      if (domain === 'alarm_control_panel') return 'alarm-fill';
+      if (domain === 'cover') {
+        const kind = window.hemmaCoverKind ? window.hemmaCoverKind(a.device_class, id) : null;
+        return kind ? (['open', 'opening'].includes(s) ? kind.open : kind.closed) : (['open', 'opening'].includes(s) ? 'curtain-open' : 'curtain-closed');
+      }
+      if (domain === 'climate') return 'thermostat';
+      if (domain === 'fan') return 'fan';
+      if (domain === 'humidifier') return 'humidifier';
+      if (domain === 'water_heater') return 'hot_water';
+      if (domain === 'media_player') return a.device_class === 'tv' || Array.isArray(a.source_list) ? 'tv' : 'speaker';
+      if (domain === 'vacuum') return s === 'cleaning' ? 'vacuum-clean' : s === 'returning' ? 'vacuum-charge' : 'vacuum';
+      return 'plug';
+    }
+    _deviceAccent(id) {
+      const domain = id.split('.')[0];
+      return { light: '#FFCC00', lock: '#3CD3FE', alarm_control_panel: '#FF9230', cover: '#00C3D0', climate: '#0A84FF', fan: '#0A84FF', humidifier: '#3CD3FE', water_heater: '#FF9230', media_player: '#BF5AF2', vacuum: '#30D158', switch: '#FF9F0A' }[domain] || '#CDCDCF';
+    }
+    _deviceState(id, st) {
+      if (!st) return T('cameras.unavailable', 'Unavailable');
+      const h = this._hass, domain = id.split('.')[0], a = st.attributes || {}, s = String(st.state || '').toLowerCase();
+      if (domain === 'light' || domain === 'switch' || domain === 'fan' || domain === 'humidifier') return s === 'on' ? T('lights.on', 'On') : T('lights.off', 'Off');
+      if (domain === 'lock') return s === 'locking' ? T('locks.locking', 'Locking…') : s === 'unlocking' ? T('locks.unlocking', 'Unlocking…') : s === 'unlocked' ? T('security.open', 'Open') : T('security.closed', 'Closed');
+      if (domain === 'cover') {
+        const p = Number(a.current_position);
+        if (s === 'opening') return T('covers.opening', 'Opening…');
+        if (s === 'closing') return T('covers.closing', 'Closing…');
+        if (Number.isFinite(p) && p > 0 && p < 100) return T('covers.pct_open', '{n}% open', { n: Math.round(p) });
+        return s === 'open' || p >= 100 ? T('covers.open', 'Open') : T('security.closed', 'Closed');
+      }
+      if (domain === 'climate') {
+        const current = Number(a.current_temperature), target = Number(a.temperature), mode = s === 'off' ? T('lights.off', 'Off') : (h.formatEntityState ? h.formatEntityState(st) : st.state);
+        return [mode, Number.isFinite(current) ? `${Math.round(current)}°` : '', Number.isFinite(target) ? `→ ${Math.round(target)}°` : ''].filter(Boolean).join(' · ');
+      }
+      if (domain === 'media_player') return s === 'playing' ? T('media.playing', 'Playing') : s === 'paused' ? T('media.paused', 'Paused') : (h.formatEntityState ? h.formatEntityState(st) : st.state);
+      if (domain === 'vacuum') return window.hemmaVacuumWord ? window.hemmaVacuumWord(h, st, null) : st.state;
+      if (domain === 'water_heater') return s === 'off' ? T('lights.off', 'Off') : (h.formatEntityState ? h.formatEntityState(st) : st.state);
+      return h.formatEntityState ? h.formatEntityState(st) : st.state;
+    }
+    _drawDevices() {
+      const h = this._hass || {}, states = h.states || {}, ids = this._deviceIds(), area = this._area();
+      const groups = [];
+      ids.forEach((id) => {
+        const group = this._deviceGroup(id), found = groups.find((g) => g.key === group.key);
+        if (found) found.ids.push(id); else groups.push({ ...group, ids: [id] });
+      });
+      const rows = groups.length ? groups.map((group) => `<section class="device-group"><h3>${esc(group.label)}</h3>${group.ids.map((id) => {
+        const st = states[id], a = st.attributes || {}, name = a.friendly_name || id, icon = this._deviceIcon(id, st);
+        return `<button type="button" class="device" data-id="${esc(id)}" data-domain="${esc(id.split('.')[0])}" aria-label="${esc(`${name}, ${this._deviceState(id, st)}`)}"><span class="di" style="--dc:${this._deviceAccent(id)}"><i style="--i:url(&quot;${esc(iconUrl(icon))}&quot;)"></i></span><span class="dt"><b>${esc(name)}</b><small>${esc(this._deviceState(id, st))}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+      }).join('')}</section>`).join('') : `<div class="device none">${esc(T('nav.room_empty', 'Nothing in this room yet'))}</div>`;
+      const html = `<div class="dvhead"><b>${esc(T('nav.energy_devices', 'Devices'))}</b><small>${esc(area.name || T('nav.room_empty', 'Nothing in this room yet'))}</small></div><div class="device-list">${rows}</div>`;
       ['.tl', '.ptl'].forEach((sel) => {
         const box = this.shadowRoot.querySelector(sel);
         if (!box || box._html === html) return;
         box._html = html;
         box.innerHTML = html;
-        box.querySelectorAll('.ev.go').forEach((b) => { b.onclick = () => {
-          const want = b.dataset.k === 'clip';
-          if (want === this._clip) return;
-          this._clip = want;
-          this._feedFor();
-          this._paint();
-        }; });
+        box.querySelectorAll('.device[data-id]').forEach((b) => { b.onclick = () => moreInfo(this, b.dataset.id); });
       });
     }
   }
