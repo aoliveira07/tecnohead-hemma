@@ -1524,7 +1524,7 @@ const SECTIONS = [
       { key: "hemma_screensaver_on", label: "Show on", type: "select", auto: true, scope: "dashboard",
         when: (vars) => !!vars.hemma_screensaver,
         options: ["", "all"], optionLabels: { "": "Tablets", all: "Tablets and desktops" } },
-      { key: "hemma_screensaver_swipe", label: "Swipe between screensavers", type: "bool", boolDefault: false, auto: true, scope: "dashboard",
+      { key: "hemma_screensaver_swipe", label: "Swipe between screensavers", type: "bool", boolDefault: true, auto: true, scope: "dashboard",
         when: (vars) => !!vars.hemma_screensaver },
       { key: "hemma_screensaver_rotate", label: "Rotate screensavers", type: "select", auto: true, scope: "dashboard",
         when: (vars) => !!vars.hemma_screensaver,

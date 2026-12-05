@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.51
+
+- Treat deliberate Elo single-pointer drags as vertical dashboard or horizontal row scrolling while preserving tap actions.
+- Enable screensaver swipes by default so the panel can move between family photos with the same pointer gesture.
+
 ## 2.5.50
 
 - Clear the active-climate summary filter when returning to Home so the complete dashboard is restored.

@@ -491,6 +491,110 @@
     }, { passive: true, capture: true });
   })();
 
+  // The Elo 2700 is exposed by Linux as an absolute, single-point pointer.
+  // Chromium therefore sends pointer events, not a native touch pan.  Keep
+  // taps unchanged, but turn a deliberate pointer drag into the same scroll
+  // the browser would have performed for a real touchscreen.  This covers
+  // the dashboard's inner shadow-DOM scroller as well as horizontal Hemma
+  // rows without changing the behavior of real touch devices.
+  (function attachPointerDragScroll() {
+    if (window._hemmaPointerDragScroll) return;
+    window._hemmaPointerDragScroll = true;
+
+    let gesture = null;
+    let suppressClickUntil = 0;
+
+    const isFallbackPointer = (e) => e && e.isPrimary !== false
+      && (e.pointerType === 'mouse' || e.pointerType === 'pen');
+
+    const elementsIn = (path) => path.filter((n) => n && n.nodeType === 1);
+    const hiddenGesture = (path) => elementsIn(path).some((n) =>
+      n.classList.contains('hemma-saver') || n.classList.contains('fam')
+      || n.classList.contains('pfv') || n.classList.contains('rtrack'));
+
+    const axisTarget = (path, axis) => {
+      for (const n of elementsIn(path)) {
+        try {
+          const cs = getComputedStyle(n);
+          const overflow = axis === 'y' ? cs.overflowY : cs.overflowX;
+          const size = axis === 'y' ? n.scrollHeight - n.clientHeight : n.scrollWidth - n.clientWidth;
+          if ((overflow === 'auto' || overflow === 'scroll') && size > 1) return n;
+        } catch (_) {}
+      }
+      const root = document.scrollingElement;
+      if (root) {
+        const size = axis === 'y' ? root.scrollHeight - root.clientHeight : root.scrollWidth - root.clientWidth;
+        if (size > 1) return root;
+      }
+      return null;
+    };
+
+    const begin = (e) => {
+      if (!isFallbackPointer(e) || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const path = e.composedPath ? e.composedPath() : [];
+      if (hiddenGesture(path)) return;
+      const yEl = axisTarget(path, 'y'), xEl = axisTarget(path, 'x');
+      if (!yEl && !xEl) return;
+      gesture = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        yEl,
+        xEl,
+        axis: null,
+        el: null,
+        top: 0,
+        left: 0,
+        moved: false,
+      };
+    };
+
+    const move = (e) => {
+      const g = gesture;
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.axis) {
+        if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+        const wantsX = Math.abs(dx) > Math.abs(dy) * 1.12;
+        const wantsY = Math.abs(dy) > Math.abs(dx) * 1.12;
+        if (wantsX && g.xEl) g.axis = 'x';
+        else if (wantsY && g.yEl) g.axis = 'y';
+        else if (g.xEl && !g.yEl) g.axis = 'x';
+        else if (g.yEl && !g.xEl) g.axis = 'y';
+        else g.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        g.el = g.axis === 'x' ? g.xEl : g.yEl;
+        if (!g.el) { gesture = null; return; }
+        g.top = g.el.scrollTop;
+        g.left = g.el.scrollLeft;
+        g.moved = true;
+        try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (g.axis === 'x') g.el.scrollLeft = g.left - dx;
+      else g.el.scrollTop = g.top - dy;
+      if (e.cancelable) e.preventDefault();
+    };
+
+    const end = (e) => {
+      if (!gesture || (e && e.pointerId !== gesture.id)) return;
+      if (gesture.moved) {
+        suppressClickUntil = performance.now() + 450;
+        if (e && e.cancelable) e.preventDefault();
+      }
+      gesture = null;
+    };
+
+    document.addEventListener('pointerdown', begin, { capture: true, passive: true });
+    document.addEventListener('pointermove', move, { capture: true, passive: false });
+    document.addEventListener('pointerup', end, { capture: true, passive: false });
+    document.addEventListener('pointercancel', end, { capture: true, passive: true });
+    document.addEventListener('click', (e) => {
+      if (performance.now() >= suppressClickUntil) return;
+      suppressClickUntil = 0;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  })();
+
   function _ensureDashboardHeader(inst) {
     if (_dashHeader?.grad?.isConnected) return;
     if (_dashHeader) {
