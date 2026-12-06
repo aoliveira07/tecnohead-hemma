@@ -5116,7 +5116,7 @@ window.hemmaMenuGlass = {
         : this._expandLights(sec.name, configured);
       if (complete.length) buckets.set('lights', complete);
       ORDER.forEach((k) => {
-        if (buckets.has(k)) out.push({ name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true, lightSection: k === 'lights' });
+        if (buckets.has(k)) out.push({ category: k, name: _hemmaT('filter.' + k, EN[k]), cards: buckets.get(k), bucket: true, lightSection: k === 'lights' });
       });
       return out;
     }
@@ -5309,7 +5309,13 @@ window.hemmaMenuGlass = {
         this._npBox = hit.np;
       } else {
         shelf.delete(key);
-        const pane = body.appendChild(Object.assign(document.createElement('div'), { className: 'cat-pane' + (k === 'home' && !scope ? ' hv-home' : ''), hidden: !!(swap && prev) || !prev }));
+        const responsive = (k === 'home' && !!scope)
+          || (k !== 'home' && k !== 'scenes' && k !== 'organization');
+        const pane = body.appendChild(Object.assign(document.createElement('div'), {
+          className: 'cat-pane' + (k === 'home' && !scope ? ' hv-home' : '')
+            + (responsive ? ' responsive-pane' : ''),
+          hidden: !!(swap && prev) || !prev,
+        }));
         // Keep every category and room grid in its configured order. Active
         // state is represented by the card styling, never by moving the tile.
         pane._hemmaSorted = false;
@@ -5395,6 +5401,8 @@ window.hemmaMenuGlass = {
         const box = Object.assign(document.createElement('div'), { className: 'cat-sec' });
         if (sec && sec.scenes) box.classList.add('cat-scene-sec');
         else if (sec) {
+          const category = String(sec.category || (k !== 'home' ? k : '')).trim().toLowerCase();
+          const count = Array.isArray(sec.cards) ? sec.cards.length : 0;
           box.classList.add('cat-accessory-sec');
           // A light category can come from the dashboard's generic room
           // sections and therefore not carry the explicit lightSection flag.
@@ -5403,6 +5411,18 @@ window.hemmaMenuGlass = {
           const hasLight = (sec.cards || []).some((c) => window.hemmaLightEntity && window.hemmaLightEntity(c));
           if (sec.lightSection || k === 'lights' || sec.completeLights || hasLight) box.classList.add('cat-light-sec');
           if (k === 'home' && !scope && !sec.fav) box.classList.add('cat-home-room-sec');
+          if (sec.nowPlaying) box.classList.add('cat-np-sec');
+          if (category) box.dataset.hemmaCategory = category;
+          box.dataset.hemmaCount = String(count);
+          if (responsive) {
+            // Keep a room's visual hierarchy, but let small sections share the
+            // viewport. Four or more cards need a full-width band; a long light
+            // list gets the left column and its own scroll area when there are
+            // other compact sections to show beside it.
+            if (category === 'lights' && count >= 4) box.classList.add('responsive-light');
+            else if (sec.nowPlaying || category === 'cameras' || count >= 4) box.classList.add('responsive-wide');
+            else box.classList.add('responsive-compact');
+          }
         }
         return body.appendChild(box);
       };
@@ -5418,13 +5438,13 @@ window.hemmaMenuGlass = {
         try { cal.hass = this._hass; } catch (_) {}
         return true;
       }
-      if ((k === 'media' || k === 'home') && !scope && head.np && cards === this._catCards) { const g = group({ name: 'now-playing' }); g._npHome = k === 'home'; this._mountNP(g, cfg, head.np, helpers); }
+      if ((k === 'media' || k === 'home') && !scope && head.np && cards === this._catCards) { const g = group({ name: 'now-playing', nowPlaying: true }); g._npHome = k === 'home'; this._mountNP(g, cfg, head.np, helpers); }
       // Cameras sit under Now Playing on Home, first in a room (its own cameras) and first on Security.
       const CS = cfg && cfg.hemma_cameras, CV = window.hemmaCams;
       if (CV && CV.on(CS) && ((k === 'home') || (k === 'security' && !scope && CS.security !== false))) {
         const ids = CV.list(this._hass, CS, k === 'home' && scope ? { area: scope } : null);
         if (ids.length) {
-          const box = group({ name: 'cameras' });
+          const box = group({ name: 'cameras', category: 'cameras' });
           const h = document.createElement('h2');
           h.className = 'cat-link';
           h.innerHTML = CAT_CHEV;
@@ -9457,7 +9477,7 @@ window.hemmaMenuGlass = {
           .cat.show { opacity: 1; transform: none; pointer-events: auto; }
           .cat-in {
             padding: calc(var(--hemma-chrome-row-top-tablet, 46px) + 51px + var(--hemma-nav-header-offset, var(--hemma-header-offset, 0px))) 22px
-              calc(112px + env(safe-area-inset-bottom, 0px)) var(--cat-gutter, 20px);
+              max(112px, var(--hemma-category-dock-reserve, 0px) + 12px + env(safe-area-inset-bottom, 0px)) var(--cat-gutter, 20px);
           }
           .cat-in { --hemma-anim-name: none; --hemma-anim-delay: -1s; --hemma-anim-duration: 0.001s; position: relative; }
           :host(.hv:not(.base)) .cat:not(.home) .cat-in { transition: padding-top .42s cubic-bezier(0.25, 0.1, 0.25, 1), translate .42s cubic-bezier(0.25, 0.1, 0.25, 1); }
@@ -9616,6 +9636,45 @@ window.hemmaMenuGlass = {
             --hemma-entity-inner-pad-current: 10px;
             --hemma-entity-name-font-current: 14px;
             --hemma-entity-state-font-current: 14px;
+          }
+          /* A room or category is a collection of sections, not one long
+             column. Keep the native card geometry and let compact sections
+             share the viewport; the long light list is the only section that
+             may become independently scrollable. */
+          .cat-pane.responsive-pane {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: clamp(12px, 1.5vw, 20px);
+            row-gap: 0;
+            align-items: start;
+          }
+          .cat-pane.responsive-pane > .cat-sec { min-width: 0; }
+          .cat-pane.responsive-pane > .cat-sec > h2 { margin-top: 22px; }
+          .cat-pane.responsive-pane > .responsive-wide,
+          .cat-pane.responsive-pane > .cat-np-sec,
+          .cat-pane.responsive-pane > .cat-scene-sec { grid-column: 1 / -1; }
+          .cat-pane.responsive-pane:has(> .responsive-light) {
+            grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+          }
+          .cat-pane.responsive-pane:has(> .responsive-light) > .responsive-light { grid-column: 1; }
+          .cat-pane.responsive-pane:has(> .responsive-light) > .responsive-compact { grid-column: 2; }
+          .cat-pane.responsive-pane > .responsive-light .cat-grid {
+            max-height: min(320px, calc(100svh - 360px));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+            touch-action: pan-y;
+          }
+          .cat-pane.responsive-pane > .responsive-light .cat-grid::-webkit-scrollbar { display: none; }
+          .cat-pane.responsive-pane:not(:has(> .responsive-compact)) > .responsive-light { grid-column: 1 / -1; }
+          @media (max-width: 1000px) {
+            .cat-pane.responsive-pane,
+            .cat-pane.responsive-pane:has(> .responsive-light) { grid-template-columns: minmax(0, 1fr); }
+            .cat-pane.responsive-pane > .responsive-light,
+            .cat-pane.responsive-pane > .responsive-compact { grid-column: 1 / -1; }
+            .cat-pane.responsive-pane > .responsive-light .cat-grid {
+              max-height: none; overflow-y: visible; touch-action: auto;
+            }
           }
           .cat-grid > [data-hemma-size="large"] { grid-row: span 2; }
           /* button-card hides a card with the host's hidden attribute, which its own :host display outranks. */

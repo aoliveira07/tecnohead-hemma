@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.52
+
+- Arrange room and category sections responsively without changing the compact card size.
+- Keep cameras and larger device groups in full-width bands while allowing shorter sections to share the viewport.
+- Give long light lists an isolated touch-scroll area so the room layout remains usable without excessive page scrolling.
+- Preserve the fixed category dock clearance for the new responsive room layout.
+
 ## 2.5.51
 
 - Treat deliberate Elo single-pointer drags as vertical dashboard or horizontal row scrolling while preserving tap actions.
