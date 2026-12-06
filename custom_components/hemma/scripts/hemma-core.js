@@ -5366,6 +5366,8 @@ window.hemmaMenuGlass = {
 
     async _buildBody(body, k, scope, cfg, helpers, head, page, cards) {
       const norm = (t) => String(t || '').trim().toLowerCase();
+      const responsive = (k === 'home' && !!scope)
+        || (k !== 'home' && k !== 'scenes' && k !== 'organization');
       // The scenes picked in Studio live on the scene row's template; a count must see them as the row will.
       const pick = (((cfg || {}).button_card_templates || {}).hemma_scene_row || {}).variables || {};
       this._scenePick = { scenes: pick.scenes, scene_exclude: pick.scene_exclude, scene_order: pick.scene_order };

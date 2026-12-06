@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.53
+
+- Fix responsive section classification during the initial dashboard render.
+
 ## 2.5.52
 
 - Arrange room and category sections responsively without changing the compact card size.
