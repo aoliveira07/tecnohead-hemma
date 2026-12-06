@@ -461,7 +461,7 @@ hemma_entity:
             [[[
               if (variables.toggle_service) return variables.toggle_service;
 
-              const target = variables.toggle_entity || entity?.entity_id || '';
+              const target = variables.toggle_entity || entity?.entity_id || this._config?.entity || '';
               const state = (states[target]?.state || entity?.state || '').toLowerCase();
               if (state === 'unavailable' || state === 'unknown') return 'none';
 
@@ -484,7 +484,7 @@ hemma_entity:
               if (variables.toggle_service_data) return variables.toggle_service_data;
 
               return {
-                entity_id: variables.toggle_entity || entity?.entity_id
+                entity_id: variables.toggle_entity || entity?.entity_id || this._config?.entity
               };
             ]]]
         custom_fields:
@@ -500,7 +500,7 @@ hemma_entity:
                 ].join('');
                 document.head.appendChild(s);
               }
-              const toggleTarget = variables.toggle_entity || entity?.entity_id || '';
+              const toggleTarget = variables.toggle_entity || entity?.entity_id || this._config?.entity || '';
               const toggleState = (states[toggleTarget]?.state || entity?.state || "").toLowerCase();
               const activeStates = ["on","open","opening","playing","unlocked","unlocking","cleaning","returning","cool","heat"];
               const extraStates = Array.isArray(variables.active_states) ? variables.active_states.map(v => String(v).toLowerCase()) : [];
@@ -665,7 +665,7 @@ hemma_entity:
       [[[
         if (variables.toggle_service) return variables.toggle_service;
 
-        const target = variables.toggle_entity || entity?.entity_id || '';
+        const target = variables.toggle_entity || entity?.entity_id || this._config?.entity || '';
         const state = (states[target]?.state || entity?.state || '').toLowerCase();
         if (state === 'unavailable' || state === 'unknown') return 'none';
 
@@ -688,7 +688,7 @@ hemma_entity:
         if (variables.toggle_service_data) return variables.toggle_service_data;
 
         return {
-          entity_id: variables.toggle_entity || entity?.entity_id
+          entity_id: variables.toggle_entity || entity?.entity_id || this._config?.entity
         };
       ]]]
 
@@ -1043,7 +1043,7 @@ hemma_entity:
         - display: |
             [[[
               if (!variables.show_toggle) return 'none';
-              const target = variables.toggle_entity || entity?.entity_id || '';
+              const target = variables.toggle_entity || entity?.entity_id || this._config?.entity || '';
               const tState = (states[target]?.state || entity?.state || '').toLowerCase();
               if (tState === 'unavailable' || tState === 'unknown') return 'none';
               if (target.startsWith('media_player.')) {

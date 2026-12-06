@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.55
+
+- Preserve the lock entity target when Hemma builds the lock popup and its toggle actions.
+- Keep grouped lock popups actionable even when nested button-card templates lose their entity context.
+
 ## 2.5.54
 
 - Keep morphing Hemma pop-ups above the fixed category dock.

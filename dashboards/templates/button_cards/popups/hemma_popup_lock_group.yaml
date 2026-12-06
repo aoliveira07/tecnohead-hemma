@@ -20,13 +20,30 @@ hemma_popup_lock:
       style: '--popup-min-width: 300px; --popup-max-width: 300px; --popup-min-width-narrow: 300px; --hemma-popup-radius: 34px; --hemma-popup-tint: rgba(0, 0, 5, 0.16);'
       content:
         type: custom:hemma-lock-panel
-        entity: '[[[ return entity?.entity_id || null; ]]]'
+        entity: |
+          [[[
+            const configured = Array.isArray(variables.locks)
+              ? variables.locks.find((id) => typeof id === 'string' && id.includes('.'))
+              : null;
+            return entity?.entity_id
+              || (typeof this._config?.entity === 'string' ? this._config.entity : null)
+              || configured
+              || null;
+          ]]]
         name: |
           [[[
             const n = String(this._config?.name || '').trim();
             return (variables.room_name || (n.startsWith('[' + '[[') || n.indexOf('<') >= 0 ? '' : n)).trim();
           ]]]
-        locks: '[[[ return Array.isArray(variables.locks) ? variables.locks : []; ]]]'
+        locks: |
+          [[[
+            const configured = Array.isArray(variables.locks)
+              ? variables.locks.filter((id) => typeof id === 'string' && id.includes('.'))
+              : [];
+            const entityId = entity?.entity_id
+              || (typeof this._config?.entity === 'string' ? this._config.entity : null);
+            return configured.length ? configured : (entityId ? [entityId] : []);
+          ]]]
         battery: '[[[ return variables.battery_entities || {}; ]]]'
         show_battery: '[[[ return variables.show_battery === true; ]]]'
         doors: '[[[ return variables.door_sensors || {}; ]]]'
@@ -35,10 +52,18 @@ hemma_popup_lock:
     action: call-service
     service: |
       [[[
-        const s = (entity?.state || '').toLowerCase();
+        const entityId = entity?.entity_id
+          || (typeof this._config?.entity === 'string' ? this._config.entity : null)
+          || (Array.isArray(variables.locks) ? variables.locks.find((id) => typeof id === 'string' && id.includes('.')) : null);
+        const s = (states[entityId]?.state || entity?.state || '').toLowerCase();
         return ['unlocked', 'unlocking', 'open', 'opening'].includes(s)
           ? 'lock.lock'
           : 'lock.unlock';
       ]]]
     service_data:
-      entity_id: '[[[ return entity?.entity_id ]]]'
+      entity_id: |
+        [[[
+          return entity?.entity_id
+            || (typeof this._config?.entity === 'string' ? this._config.entity : null)
+            || (Array.isArray(variables.locks) ? variables.locks.find((id) => typeof id === 'string' && id.includes('.')) : null);
+        ]]]

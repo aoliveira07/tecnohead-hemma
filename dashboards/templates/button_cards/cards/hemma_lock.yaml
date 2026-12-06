@@ -49,13 +49,21 @@ hemma_lock:
     action: call-service
     service: |
       [[[
-        const s = (entity?.state || '').toLowerCase();
+        const entityId = entity?.entity_id
+          || (typeof this._config?.entity === 'string' ? this._config.entity : null)
+          || (Array.isArray(variables.locks) ? variables.locks.find((id) => typeof id === 'string' && id.includes('.')) : null);
+        const s = (states[entityId]?.state || entity?.state || '').toLowerCase();
         return ['unlocked', 'unlocking', 'open', 'opening'].includes(s)
           ? 'lock.lock'
           : 'lock.unlock';
       ]]]
     service_data:
-      entity_id: '[[[ return entity?.entity_id ]]]'
+      entity_id: |
+        [[[
+          return entity?.entity_id
+            || (typeof this._config?.entity === 'string' ? this._config.entity : null)
+            || (Array.isArray(variables.locks) ? variables.locks.find((id) => typeof id === 'string' && id.includes('.')) : null);
+        ]]]
 
   icon_hold_action:
     action: more-info

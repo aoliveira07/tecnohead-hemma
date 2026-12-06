@@ -11071,6 +11071,30 @@ window.hemmaMenuGlass = {
 
     async open(data, origin) {
       var cfg = data || {};
+      // button-card evaluates the outer action, but nested popup fields can
+      // lose its entity context before the custom panel is created. Locks are
+      // actionable, so recover the target from the card that opened them.
+      var popupContent = cfg && cfg.content;
+      if (popupContent && popupContent.type === 'custom:hemma-lock-panel') {
+        var validEntity = function (id) {
+          return typeof id === 'string' && /^[a-z_][a-z0-9_-]*\.[a-z0-9_][a-z0-9_-]*$/i.test(id);
+        };
+        var originConfig = origin && origin._config || {};
+        var originVariables = originConfig.variables || {};
+        var configuredLocks = Array.isArray(originVariables.locks) ? originVariables.locks.filter(validEntity) : [];
+        var contentLocks = Array.isArray(popupContent.locks) ? popupContent.locks.filter(validEntity) : [];
+        var originEntity = origin && origin._stateObj && origin._stateObj.entity_id || originConfig.entity;
+        var target = validEntity(popupContent.entity) ? popupContent.entity
+          : validEntity(originEntity) ? originEntity
+          : configuredLocks[0] || contentLocks[0] || null;
+        var locks = contentLocks.length ? contentLocks : configuredLocks;
+        if (!locks.length && target) locks = [target];
+        if (target || locks.length) {
+          cfg = Object.assign({}, cfg, {
+            content: Object.assign({}, popupContent, { entity: target, locks: locks }),
+          });
+        }
+      }
       var wasOpen = this.hasAttribute('open');
       // Focus pins its tiles to the bottom edge, so there the popup simply opens centered and the tile stays put; its category pages are laid out like Overview and morph like it.
       var focus = window._hemmaOverview === false && !window._hemmaCatOpen;
@@ -14421,7 +14445,7 @@ window.hemmaMenuGlass = {
       if (act && act.hemma_popup && window.hemmaPopup) {
         // Only ours gets intercepted; anything else stays HA's to handle.
         ev.stopPropagation();
-        window.hemmaPopup.open(act.hemma_popup);
+        window.hemmaPopup.open(act.hemma_popup, card);
         return finish(true);
       }
       finish(false);
