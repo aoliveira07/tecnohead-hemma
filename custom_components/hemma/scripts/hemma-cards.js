@@ -11256,7 +11256,16 @@ ${CLOUD_CSS}    .bg.photo { inset: -120px; background: var(--ph) center / cover 
       root.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot, depth + 1); });
     };
     walk(document, 0);
-    return { left, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    // Morph placement must share the dock reservation used by popup CSS;
+    // otherwise a tall native popup is positioned against the full viewport
+    // and can cover the fixed category bar.
+    const reserve = Math.max(
+      0,
+      parseFloat(getComputedStyle(document.documentElement)
+        .getPropertyValue('--hemma-category-dock-reserve')) || 0,
+    );
+    const bottom = Math.max(0, window.innerHeight - reserve);
+    return { left, top: 0, right: window.innerWidth, bottom };
   };
   const place = (t, W, H) => {
     const m = 16, B = bounds(), L = t.left >= B.left ? Math.min(B.left + m, t.left) : B.left + m, R = t.left + t.width <= B.right ? Math.max(B.right - m, t.left + t.width) : B.right - m;

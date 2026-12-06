@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.54
+
+- Keep morphing Hemma pop-ups above the fixed category dock.
+
 ## 2.5.53
 
 - Fix responsive section classification during the initial dashboard render.
